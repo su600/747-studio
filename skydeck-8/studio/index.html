@@ -113,7 +113,7 @@ nav.box{z-index:8;overflow:visible}
 
 nav #brandOptions{max-height:calc(100dvh - 145px - env(safe-area-inset-top,0px));overscroll-behavior:contain}
 #attitude .reset-icon{width:21px;height:21px;pointer-events:none}
-@media(min-width:1000px) and (min-height:600px){body nav.box{width:446px;justify-content:space-between}body header{top:calc(24px + env(safe-area-inset-top,0px))}body :is(aside,nav,footer).box button{padding-inline:13px}body #caption{max-width:calc(50vw - 244px)}}
+@media(min-width:1000px) and (min-height:600px){body nav.box{width:max-content;justify-content:space-between}body header{top:calc(24px + env(safe-area-inset-top,0px))}body :is(aside,nav,footer).box button{padding-inline:13px}body #caption{max-width:calc(50vw - 244px)}}
 #planeData path{stroke:white;stroke-width:1;stroke-opacity:.98;filter:drop-shadow(0 1px 1px #061424b0);stroke-linecap:round}
 #planeData rect{fill:none;stroke:none}#planeData text,#planeData .sub{font-weight:500;letter-spacing:.15px;fill:#fff;paint-order:stroke;stroke:#07192959;stroke-width:1px;stroke-linejoin:round;text-shadow:0 1px 3px #07192add,0 0 6px #07192a88}
 #planeData .primary{font-weight:600}
@@ -192,6 +192,65 @@ footer button svg{display:block;width:31px;height:24px;pointer-events:none}
  body #caption{max-width:calc(50vw - 208px - var(--safe-left))}
 }
 @media(max-width:850px) and (min-height:601px){body.panel :is(#actions,#locations){bottom:calc(192px + env(safe-area-inset-bottom,0px))}}
+/* Geometry is based on the available viewport, including iPad split view. */
+:root{--gutter:clamp(10px,2.5vw,42px);--safe-left:max(var(--gutter),calc(env(safe-area-inset-left,0px) + 8px));--safe-right:max(var(--gutter),calc(env(safe-area-inset-right,0px) + 8px));--top:env(safe-area-inset-top,0px);--base:env(safe-area-inset-bottom,0px)}
+html{-webkit-text-size-adjust:100%}
+body nav.box .nav-brand-select{min-width:0;flex:1 1 auto}
+body #brandToggle{min-width:0;width:100%;gap:7px}
+#brandName{min-width:0;overflow:hidden;text-overflow:ellipsis}
+nav #places,nav #ops{flex:none}
+body :is(nav,footer,aside,section,dialog) button{touch-action:manipulation}
+body :is(section.box,#brandOptions,#timeChoices,dialog){overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#cddbe559 transparent}
+body :is(#actions,#locations) h2{position:sticky;top:-10px;z-index:1;background:#142332f7;border-radius:8px;padding-left:7px}
+body #photoRail.box{scrollbar-width:none}
+body nav.box #brandOptions{max-height:calc(100dvh - 145px - var(--top) - var(--base))}
+/* Tablet portrait: one compact header row and centred, bounded camera strip. */
+@media(min-width:700px) and (min-height:601px){
+ body header{left:var(--safe-left);top:calc(19px + var(--top));max-width:calc(100vw - 490px - var(--safe-left) - var(--safe-right))}
+ body header b{white-space:nowrap;font-size:clamp(22px,2.75vw,34px)}
+ body nav.box{top:calc(16px + var(--top));left:auto;right:var(--safe-right);width:max-content;max-width:calc(100vw - 226px - var(--safe-left) - var(--safe-right));gap:4px}
+ body #brandToggle{min-width:155px}body nav.box .nav-brand-select{flex:0 1 auto}
+ body nav.box #brandOptions{left:auto;right:0;top:calc(100% + 8px);min-width:252px;width:100%}body nav .nav-brand-select{position:static}
+ body.panel :is(#actions,#locations){left:auto;top:calc(84px + var(--top));bottom:auto;right:var(--safe-right);max-height:calc(100dvh - 217px - var(--top) - var(--base));width:clamp(322px,32vw,376px);padding:12px}
+ body footer.box{width:max-content;max-width:calc(100vw - var(--safe-left) - var(--safe-right));bottom:calc(16px + var(--base));margin-inline:auto}
+ body footer.box button{flex:0 0 auto;min-width:clamp(58px,6vw,84px)}
+ body #attitude{bottom:calc(16px + var(--base))}
+ body #photoRail.box{--rail:64px;--tool-h:clamp(54px,7.2dvh,64px);top:calc(84px + var(--top));bottom:calc(98px + var(--base));max-height:calc(100dvh - 182px - var(--top) - var(--base))}
+}
+@media(min-width:700px) and (max-width:960px) and (min-height:601px){
+ body header{max-width:205px}body header b span{font-size:15px!important}
+ body nav.box :is(#places,#ops,#brandToggle){padding-inline:8px;font-size:12px}
+ body #caption{bottom:calc(17px + var(--base));left:var(--safe-left);width:calc(50vw - 190px - var(--safe-left));max-width:210px;font-size:12px}
+ body #caption small{font-size:10px;line-height:1.35}
+ body #runwayLock{bottom:calc(26px + var(--base))}
+ body footer.box button{padding-inline:6px;min-width:56px}
+}
+/* Compact portrait and narrow split view. */
+@media(max-width:699px) and (min-height:541px){
+ body #photoRail.box{--tool-h:clamp(44px,calc((100dvh - 292px - var(--top) - var(--base))/6),56px);top:calc(114px + var(--top));bottom:calc(145px + var(--base));max-height:calc(100dvh - 259px - var(--top) - var(--base))}
+ body #caption{width:calc(100vw - var(--safe-left) - var(--safe-right) - 151px);max-width:280px;bottom:calc(82px + var(--base));font-size:12px}
+ body #caption small{font-size:10px}
+ body #attitude{bottom:calc(78px + var(--base))}
+ body.panel :is(#locations,#actions){top:calc(116px + var(--top));bottom:auto;max-height:calc(100dvh - 298px - var(--top) - var(--base));height:auto}
+ body footer.box{max-width:450px;margin-inline:auto}
+}
+@media(max-width:380px){body #brandToggle{gap:3px;padding-inline:2px}body nav.box :is(#places,#ops){padding-inline:4px;font-size:11px;gap:2px}body #caption small{display:none}body #caption{max-width:135px}}
+/* Short landscape screens: keep the view controls below the camera, not under the pad. */
+@media(max-height:600px) and (min-width:481px){
+ body nav.box{max-width:calc(100vw - var(--rail-end) - var(--safe-right));width:min(448px,calc(100vw - var(--rail-end) - var(--safe-right)));justify-content:space-between}
+ body nav.box :is(#brandToggle,#places,#ops){font-size:12px;padding-inline:6px;gap:4px}
+ body #attitude{bottom:calc(68px + var(--base));right:var(--safe-right)}
+ body footer.box{width:min(390px,calc(100vw - var(--rail-end) - var(--safe-right)));margin-inline:auto;bottom:calc(5px + var(--base))}
+ body footer.box button{min-width:44px;flex:1 1 0;padding-inline:2px}
+ body #caption{left:var(--rail-end);bottom:calc(65px + var(--base));max-width:180px;font-size:11px}body #caption small{display:none}
+ body nav.box #brandOptions{left:auto;right:0;max-height:calc(100dvh - 80px - var(--top) - var(--base));top:calc(100% + 5px)}
+ body nav .nav-brand-select{position:static}
+ body #photoRail.box{--tool-h:clamp(44px,calc((100dvh - 32px - var(--top) - var(--base))/6),56px)}
+}
+@media(min-width:1450px) and (min-height:860px){
+ body #photoRail.box{--rail:74px;--tool-h:68px}body #photoRail .pic{height:27px;width:27px}
+ body :is(nav,footer).box button{min-height:52px;font-size:14px}body footer.box button{min-height:60px}body #attitude{grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,50px)}
+}
 </style></head><body>
 <header><small>SKYDECK　/　PHOTO STUDIO</small><b>747-8 <span>航空摄影棚</span></b></header>
 <nav class="box"><div class="nav-brand-select"><button id="brandToggle" aria-haspopup="true" aria-expanded="false"><img src="./icons/icon-192.png" alt=""><span id="brandName">中国国航</span><span>▾</span></button><div class="brand-options" id="brandOptions" hidden></div></div><i></i><button id="places" aria-controls="locations" aria-expanded="false">场景 · 影棚</button><button id="ops" aria-controls="actions" aria-expanded="false">动作 ▾</button></nav>

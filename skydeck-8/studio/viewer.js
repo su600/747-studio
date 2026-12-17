@@ -46,9 +46,21 @@ function mark(selector,index){all(selector).forEach((b,i)=>{b.classList.toggle('
 // continuous when a perspective view changes to an orthographic profile.
 let flight=null,perspective=1;
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+// Reserve the rail's footprint only for full-aircraft views. Measure on
+// resize, never on menu open or while toggling the clean view.
+let railEdge=0;
 function framing(i){
  const base=presets[i][6],height=i===3?102:i===8?91:i===9?55:i<=2||i===10||i===11?39:i===13?8.4:i===19||i===24?45:i===31?10.8:base*.65;
- return Math.max(base*innerHeight/innerWidth,height)*(innerWidth<=640?1.03:1);
+ const wide=[0,1,2,3,8,9,10,11,19,24].includes(i);
+ if(!wide)return Math.max(base*innerHeight/innerWidth,height)*(innerWidth<=640?1.03:1);
+ const w=innerWidth,h=innerHeight;
+ const overview=i===0||i===24;
+ const margin=Math.max(0,railEdge+8-w*(overview ? .105 : .045));
+ // The diagonal default view needs less horizontal space on tall screens.
+ const portrait=clamp((h/w-1)*1.5);
+ const widthFit=base*(i===0?1-.125*portrait:1)*h/Math.max(w*.65,w-2*margin);
+ const heightFit=height*h/Math.max(h*.58,h-Math.max(0,132-h*.16));
+ return Math.max(widthFit,heightFit);
 }
 function select(i,duration=0){
  const [,a,e,x,y,z]=presets[i],endAz=i===3?0:a*rad,endEl=e*rad,endTarget=V(x,y,z),endProjection=presets[i][7]?0:1;
@@ -111,7 +123,10 @@ function animate(now){
  }
  requestAnimationFrame(animate);
 }
-function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio,2,2800/innerWidth,2200/innerHeight));renderer.setSize(innerWidth,innerHeight);invalidate()}
+function resize(){
+ const rail=$('#photoRail'),css=getComputedStyle(rail);
+ railEdge=parseFloat(css.left)+parseFloat(css.width)||0;
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2,2800/innerWidth,2200/innerHeight));renderer.setSize(innerWidth,innerHeight);invalidate()}
 function stopSpin(){spin=false;$('#spin').setAttribute('aria-pressed','false')}
 $('#spin').onclick=()=>{if(spin)return stopSpin();flight=null;if(![0,9,11,24].includes(mode))select(motion.location>1?24:0);spin=true;$('#spin').setAttribute('aria-pressed','true')};
 const timeButton=$('#time'),timeChoices=$('#timeChoices');
