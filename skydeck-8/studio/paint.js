@@ -19,14 +19,14 @@ function raster(m,w,h,bounds,side,draw){
 }
 const shell={1:paint.clone(),'-1':paint.clone()},fin={1:paint.clone(),'-1':paint.clone()};
 function repaint(i,res=8192){
- makeKeelTexture();ventralPaint.color.set(['#d2d7dd','#f8f9fa','#82b6d2',jubilee,sfInk][i]).multiply(paint.color);
+ makeKeelTexture();ventralPaint.color.set(['#d2d7dd','#f8f9fa','#82b6d2',jubilee,sfInk,anaBelly][i]).multiply(paint.color);
  cowling.color.set(i===4?'#1c2028':i===2?'#1c496b':'#f4f6f8');
- blankPanel.color.set([0x152a56,0xeff1f2,0x1c496b,0xe7ebf0,0xffffff][i]);
- blankSeal.color.set([0x334979,0xbac0c8,0x315a74,0xb7c0cc,0xb7c0cc][i]);
+ blankPanel.color.set([0x152a56,0xeff1f2,0x1c496b,0xe7ebf0,0xffffff,0x174395][i]);
+ blankSeal.color.set([0x334979,0xbac0c8,0x315a74,0xb7c0cc,0xb7c0cc,0x778db6][i]);
  const ink='#111c34',blue='#061635',ivory='#f8f9fa',reg=['B-2485','D-ABYA','VC-25B'][i];
  for(const h of [-1,1]){
   raster(gearLabels[h],512,192,[0,0,1,1],h,({rect,text})=>{
-   rect(0,0,1,1,ivory);text(['2485','YA','USA','YN','SF'][i],.5,.5,.69,.62,ink)
+   rect(0,0,1,1,ivory);text(['2485','YA','USA','YN','SF','ANA'][i],.5,.5,.69,.62,ink)
   });
   raster(shell[h],res,res/8,[0,1,74.22,9.8],h,tools=>{const {cx,img,rect,text,poly,flag,center,star}=tools;
    rect(-1,0,80,12,ivory);
@@ -54,6 +54,7 @@ function repaint(i,res=8192){
     text('Boeing 747-8',11.99,5.36,2.32,.186,ink);text('Brandenburg',11.983,5.081,2.33,.173,ink);
    }else if(i===3)craneCentury(h,tools);
    else if(i===4)sfCargo(h,tools);
+   else if(i===5)anaBody(h,tools);
    else{
     // Public March 2023 blue/white VC-25B design, applied to the passenger shell.
     rect(0,0,78,5.64,'#82b6d2');rect(0,5.56,78,.8,'#1c496b');rect(0,6.36,78,.084,'#caa658');
@@ -64,7 +65,7 @@ function repaint(i,res=8192){
      cx.fillStyle='#f1dc9e';for(let j=0;j<36;j++)star(.66*Math.cos(j*tau/36),.66*Math.sin(j*tau/36),.035);
      poly('#c4a25b',[-.495,-.21],[-.14,-.11],[0,-.26],[.14,-.11],[.495,-.21],[.31,.04],[.12,.11],[.2,.37],[0,.29],[-.2,.37],[-.12,.11],[-.31,.04]);rect(-.121,-.08,.242,.225,'white');for(let j=-2;j<=2;j++)rect(j*.047,-.02,.024,.16,'#b72f37');rect(-.124,-.092,.25,.074,blue)});
    }
-   if(i<2)center(7.93,8.58,()=>{for(let j=0;j<5;j++){cx.rotate(tau/5);poly('#252932',[0,-.437],[-.146,-.195],[.135,-.25]);poly('#768393',[-.146,-.195],[.135,-.25],[.033,-.062])}});
+   if(i<2||i===5)center(7.93,8.58,()=>{for(let j=0;j<5;j++){cx.rotate(tau/5);poly('#252932',[0,-.437],[-.146,-.195],[.135,-.25]);poly('#768393',[-.146,-.195],[.135,-.25],[.033,-.062])}});
    // Small exit stencils, fuselage lap seams, drain and access covers.
    // The upper escape hatch interrupts the large lettering on the LH fuselage.
    if(i<3)rect(upperExit-upperDeck.width/2,upperDeck.sill,upperDeck.width,upperDeck.height,ivory);
@@ -79,7 +80,8 @@ function repaint(i,res=8192){
    for(let z of [7.12,7.39,17.45,42.67,54.35,56.13]){rect(z,4.28,.158,.126,'#8f999f');rect(z+.018,4.29,.12,.102,'#c7cdd2')}
   });
   raster(fin[h],2048,1024,[56.8,8.6,20,11],h,tools=>{const {img,rect,flag,text,poly}=tools;
-   rect(55,8,25,13,[ivory,blue,ivory,jubilee,sfInk][i]);
+   rect(55,8,25,13,[ivory,blue,ivory,jubilee,sfInk,'#0845ba'][i]);
+   if(i===5)anaFin(h,tools);
    if(i===3){img('bird',69.98,13.56,4.36,4.36);text('YN',72.08,18.67,.56,.28,ivory)}
    if(i===4){sfRoundel(tools,70.45,13.54,2.62,true)}
    if(i===0)img('ph',69.91,13.49,4.39,5.06);
@@ -88,5 +90,5 @@ function repaint(i,res=8192){
    rect(57,18.967,21,.015,'#a4adba');
   });
  }
- navyCap.color.set([ivory,blue,ivory,jubilee,sfInk][i]);
+ navyCap.color.set([ivory,blue,ivory,jubilee,sfInk,anaBlue][i]);
 }

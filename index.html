@@ -38,7 +38,7 @@ dialog[open]{position:fixed;left:var(--safe-left);right:var(--safe-right);top:ca
 @media(max-width:360px){aside{top:calc(42px + env(safe-area-inset-top,0px))}nav{top:calc(104px + env(safe-area-inset-top,0px))}#actions,#locations{max-height:min(44dvh,calc(100dvh - 241px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)))}}
 @media(max-height:540px) and (min-width:601px){nav{top:calc(6px + env(safe-area-inset-top,0px));left:var(--safe-left);right:auto;max-width:calc(100% - var(--safe-left) - var(--safe-right))}aside{bottom:calc(72px + env(safe-area-inset-bottom,0px));top:auto}section.box,#actions,#locations{top:calc(68px + env(safe-area-inset-top,0px));bottom:auto;max-height:calc(100dvh - 142px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}footer{bottom:calc(6px + env(safe-area-inset-bottom,0px))}#caption{bottom:calc(72px + env(safe-area-inset-bottom,0px))}.row{min-height:50px}}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
-#attitude{position:fixed;z-index:6;bottom:calc(22px + env(safe-area-inset-bottom,0px));right:var(--safe-right);left:auto;display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,54px);gap:5px;padding:8px;touch-action:none;text-align:center}#attitude button{padding:0;font-size:23px;touch-action:none;-webkit-touch-callout:none}#attitude [data-direction="ArrowUp"]{grid-column:2;grid-row:1}#attitude [data-direction="ArrowLeft"]{grid-column:1;grid-row:2}#attitude [data-direction="ArrowDown"]{grid-column:2;grid-row:2}#attitude [data-direction="ArrowRight"]{grid-column:3;grid-row:2}#attitude #level{grid-column:3;grid-row:1;font-size:18px;padding:0;line-height:1;font-variant-numeric:tabular-nums}.reset-icon{width:24px;height:24px;display:block;margin:auto}#caption{left:auto;right:calc(var(--safe-right) + 206px);bottom:calc(22px + env(safe-area-inset-bottom,0px));width:clamp(116px,11vw,150px);text-align:right;color:#173b55;z-index:7}#caption small{display:block;margin-top:3px;font-size:10px;line-height:1.35;color:#254d67}.clean #attitude,#attitude[hidden]{display:none}aside{left:var(--safe-left);right:auto;top:calc(91px + env(safe-area-inset-top,0px));bottom:auto}header{left:var(--safe-left);top:calc(14px + env(safe-area-inset-top,0px));display:block;z-index:6;color:#75bfe8}header small,header b{background:linear-gradient(112deg,#246b94f2 4%,#347fa6ef 48%,#1f5e87f0 100%);background-clip:text;-webkit-background-clip:text;color:transparent!important;text-shadow:0 1px 3px #ffffff42,0 1px 5px #082f4b24}header small{display:block!important;font-size:10px!important;letter-spacing:1.6px!important}header b span{display:inline!important;font-size:19px!important}.world header{color:#8ed2f4}nav,aside,footer{z-index:6}.nav-brand-select{position:relative;display:flex;align-items:center;gap:5px}.nav-brand-select>button{display:flex;align-items:center;gap:8px;min-width:176px;justify-content:space-between}.nav-brand-select>button img,.brand-option img{width:26px;height:26px;object-fit:contain;flex:0 0 auto}.brand-options{position:absolute;z-index:8;top:calc(100% + 10px);left:0;display:grid;gap:6px;min-width:230px;padding:9px;border:1px solid #ffd47b65;border-radius:15px;background:#171c22e8;box-shadow:0 10px 28px #080d15a6;-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%)}.brand-option{display:flex;align-items:center;gap:11px;width:100%;text-align:left}.brand-option[aria-pressed=true]{background:var(--gold-selected)}@media(max-width:850px){#attitude{bottom:calc(10px + env(safe-area-inset-bottom,0px))}#caption{right:calc(var(--safe-right) + 190px);bottom:calc(82px + env(safe-area-inset-bottom,0px));width:clamp(116px,21vw,180px)}aside{top:calc(81px + env(safe-area-inset-top,0px))}header{top:calc(12px + env(safe-area-inset-top,0px))}}@media(max-width:600px){#attitude{grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,50px);gap:4px;padding:6px}#caption{right:calc(var(--safe-right) + 174px);width:clamp(112px,30vw,150px)}aside{max-width:calc(100vw - var(--safe-left) - var(--safe-right));overflow:visible}}@media(max-width:350px){#attitude{grid-template-columns:repeat(3,47px);gap:3px}}@media(max-height:540px){#attitude{bottom:calc(6px + env(safe-area-inset-bottom,0px))}header{top:calc(5px + env(safe-area-inset-top,0px))}aside{left:var(--safe-left);top:calc(48px + env(safe-area-inset-top,0px));max-width:75vw;overflow-x:auto}}
+#attitude{position:fixed;z-index:6;bottom:calc(22px + env(safe-area-inset-bottom,0px));right:var(--safe-right);left:auto;display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,54px);gap:5px;padding:8px;touch-action:none;text-align:center}#attitude button{padding:0;font-size:23px;touch-action:none;-webkit-touch-callout:none}#attitude [data-direction="ArrowUp"]{grid-column:2;grid-row:1}#attitude [data-direction="ArrowLeft"]{grid-column:1;grid-row:2}#attitude [data-direction="ArrowDown"]{grid-column:2;grid-row:2}#attitude [data-direction="ArrowRight"]{grid-column:3;grid-row:2}#attitude #level{grid-column:3;grid-row:1;font-size:18px;padding:0;line-height:1;font-variant-numeric:tabular-nums}.reset-icon{width:24px;height:24px;display:block;margin:auto}#caption{left:auto;right:calc(var(--safe-right) + 206px);bottom:calc(22px + env(safe-area-inset-bottom,0px));width:clamp(116px,11vw,150px);text-align:right;color:#173b55;z-index:7}#caption small{display:block;margin-top:3px;font-size:10px;line-height:1.35;color:#254d67}.clean #attitude,#attitude[hidden]{display:none}aside{left:var(--safe-left);right:auto;top:calc(91px + env(safe-area-inset-top,0px));bottom:auto}header{left:var(--safe-left);top:calc(14px + env(safe-area-inset-top,0px));display:block;z-index:6;color:#75bfe8}header small,header b{background:linear-gradient(112deg,#246b94f2 4%,#347fa6ef 48%,#1f5e87f0 100%);background-clip:text;-webkit-background-clip:text;color:transparent!important;text-shadow:0 1px 3px #ffffff42,0 1px 5px #082f4b24}header small{display:block!important;font-size:10px!important;letter-spacing:1.6px!important}header b span{display:inline!important;font-size:19px!important}.world header{color:#8ed2f4}nav,aside,footer{z-index:6}.nav-brand-select{position:relative;display:flex;align-items:center;gap:5px}.nav-brand-select>button{display:flex;align-items:center;gap:8px;min-width:176px;justify-content:space-between}.nav-brand-select>button img,.brand-option img{width:26px;height:26px;object-fit:contain;flex:0 0 auto}.brand-options{max-height:calc(100dvh - 142px);overflow-y:auto;position:absolute;z-index:8;top:calc(100% + 10px);left:0;display:grid;gap:6px;min-width:230px;padding:9px;border:1px solid #ffd47b65;border-radius:15px;background:#171c22e8;box-shadow:0 10px 28px #080d15a6;-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%)}.brand-option{display:flex;align-items:center;gap:11px;width:100%;text-align:left}.brand-option[aria-pressed=true]{background:var(--gold-selected)}@media(max-width:850px){#attitude{bottom:calc(10px + env(safe-area-inset-bottom,0px))}#caption{right:calc(var(--safe-right) + 190px);bottom:calc(82px + env(safe-area-inset-bottom,0px));width:clamp(116px,21vw,180px)}aside{top:calc(81px + env(safe-area-inset-top,0px))}header{top:calc(12px + env(safe-area-inset-top,0px))}}@media(max-width:600px){#attitude{grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,50px);gap:4px;padding:6px}#caption{right:calc(var(--safe-right) + 174px);width:clamp(112px,30vw,150px)}aside{max-width:calc(100vw - var(--safe-left) - var(--safe-right));overflow:visible}}@media(max-width:350px){#attitude{grid-template-columns:repeat(3,47px);gap:3px}}@media(max-height:540px){#attitude{bottom:calc(6px + env(safe-area-inset-bottom,0px))}header{top:calc(5px + env(safe-area-inset-top,0px))}aside{left:var(--safe-left);top:calc(48px + env(safe-area-inset-top,0px));max-width:75vw;overflow-x:auto}}
 /* Phone and portrait tablet: stack chrome instead of letting the time bar collide with navigation. */
 @media(max-width:850px) and (min-width:601px) and (min-height:541px){#attitude{bottom:calc(86px + env(safe-area-inset-bottom,0px))}}
 @media(max-width:850px) and (min-height:541px){
@@ -102,7 +102,7 @@ THE SOFTWARE.
 <aside class="box"><select id="time" aria-label="摄影时段"><option>日出</option><option>上午</option><option selected>正午</option><option>金色日落</option><option>蓝调时刻</option></select><button id="spin">转台</button><button id="clean">净屏</button><button id="shot">拍照</button><button id="info">资料</button></aside>
 <div class="box" id="attitude" role="group" aria-label="飞机姿态"><button data-direction="ArrowLeft" aria-label="左倾">←</button><button data-direction="ArrowUp" aria-label="低头">↑</button><button data-direction="ArrowRight" aria-label="右倾">→</button><button data-direction="ArrowDown" aria-label="抬头">↓</button><button id="level" title="俯仰 / 侧倾 · 点击回平（0）" aria-label="恢复水平"><svg class="reset-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 7v5h-5M4.6 9a7.5 7.5 0 0 1 13.1-2L20 12M4 17v-5h5m10.4 3a7.5 7.5 0 0 1-13.1 2L4 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
 <footer class="box" aria-label="快捷视角"></footer><output>装配机体与环境…</output>
-<dialog><h2>747-8 · 航空摄影棚</h2><p>iPhone / iPad：在 Safari 点「分享 → 添加到主屏幕」，如有「作为网页 App 打开」请启用。首次联网打开并缓存后可离线使用。</p><p>方向键上排居中向上、下排为左/下/右；↑ 低头、↓ 抬头，← 左倾、→ 右倾。右上环形箭头回平。长按连续调整，松开保持。中间显示俯仰 / 侧倾角，点击或按 0 回平。跑道场景锁定水平。</p><p>↑ 低头、↓ 抬头，← 左倾、→ 右倾，长按连续调整、松开保持。点击回平。左键拖动旋转，滚轮或双指缩放，右键或双指平移，双击聚焦。按 M 打开动作，G 收放起落架，N 检查机鼻，B 看机腹，H 净屏，Esc 恢复。按 1–5 切换底栏视角，点击「全景」回到初始视角。</p><p>切至空中场景自动收轮，回到跑道自动放轮。场景为程序化布景，动作是外观演示，不代表真实飞行程序或时间。导出仅保存当前姿态，不含动画、场景与界面。</p><p>外形参考 <a href="https://www.boeing.com/commercial/airports/3-view" target="_blank">波音 747-8 Passenger 三视图</a>、D6-58326-3 Rev E 和实机照片，非原厂 CAD。汉莎百年涂装参考 D-ABYN，顺丰参考 B-2422 的 747-400F 配色，机体为 747-8F，总统专机使用蓝白概念涂装。航迹云为摄影特效，时段为模拟光照。标志归各权利人所有。</p><button id="glb">导出当前姿态 GLB</button> <button onclick="this.parentElement.close()">返回</button></dialog>
+<dialog><h2>747-8 · 航空摄影棚</h2><p>iPhone / iPad：在 Safari 点「分享 → 添加到主屏幕」，如有「作为网页 App 打开」请启用。首次联网打开并缓存后可离线使用。</p><p>方向键上排居中向上、下排为左/下/右；↑ 低头、↓ 抬头，← 左倾、→ 右倾。右上环形箭头回平。长按连续调整，松开保持。中间显示俯仰 / 侧倾角，点击或按 0 回平。跑道场景锁定水平。</p><p>↑ 低头、↓ 抬头，← 左倾、→ 右倾，长按连续调整、松开保持。点击回平。左键拖动旋转，滚轮或双指缩放，右键或双指平移，双击聚焦。按 M 打开动作，G 收放起落架，N 检查机鼻，B 看机腹，H 净屏，Esc 恢复。按 1–5 切换底栏视角，点击「全景」回到初始视角。</p><p>切至空中场景自动收轮，回到跑道自动放轮。场景为程序化布景，动作是外观演示，不代表真实飞行程序或时间。导出仅保存当前姿态，不含动画、场景与界面。</p><p>外形参考 <a href="https://www.boeing.com/commercial/airports/3-view" target="_blank">波音 747-8 Passenger 三视图</a>、D6-58326-3 Rev E 和实机照片，非原厂 CAD。全日空概念涂装参考 747-400D JA8966，汉莎百年涂装参考 D-ABYN，顺丰参考 B-2422 的 747-400F 配色，机体为 747-8F，总统专机使用蓝白概念涂装。航迹云为摄影特效，时段为模拟光照。标志归各权利人所有。</p><button id="glb">导出当前姿态 GLB</button> <button onclick="this.parentElement.close()">返回</button></dialog>
 <script>window.onerror=m=>document.querySelector('output').textContent='加载失败：'+m</script>
 <script>
 console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
@@ -5740,6 +5740,41 @@ function sfCargo(h,tools){
 }
 
 </script><script>
+// ANA Triton Blue, adapted from the 747-400D JA8966 to the longer 747-8I.
+const anaBlue='#0738a5',anaSky='#00a5df',anaBelly='#c6ccd4';
+// Normalized, hand-drawn wordmark. Separate from the mirrored airframe UVs.
+function anaMark(c,w,h,ink,slash=false){
+ c.save();c.scale(w/(slash?447:324),h/100);c.translate(slash?-223.5:-162,-50);
+ c.fillStyle=ink;
+ for(const x of [0,212]){
+  c.beginPath();for(const [u,v] of [[0,100],[64,0],[91,0],[112,100],[86,100],[82,78],[41,78],[28,100]])c.lineTo(x+u,v);
+  c.closePath();c.moveTo(x+52,60);c.lineTo(x+78,60);c.lineTo(x+72,24);c.closePath();c.fill('evenodd');
+ }
+ c.beginPath();for(const p of [[114,100],[135,0],[161,0],[190,68],[204,0],[227,0],[206,100],[181,100],[151,32],[137,100]])c.lineTo(...p);c.fill();
+ if(slash){for(const [x,w,color] of [[324,64,anaBlue],[388,12,anaSky]]){c.fillStyle=color;c.beginPath();c.moveTo(x,100);c.lineTo(x+47,0);c.lineTo(x+47+w,0);c.lineTo(x+w,100);c.fill()}}
+ c.restore();
+}
+function anaIcon(){const canvas=document.createElement('canvas');canvas.width=160;canvas.height=96;const c=canvas.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,160,96);c.translate(80,48);anaMark(c,144,35,anaBlue,true);return canvas.toDataURL()}
+function anaBody(h,{cx,center,rect,poly,text}){
+ rect(-1,0,78,5.08,anaBelly);
+ // The upper edge meets the fin fillet; the cyan band begins behind the forward doors.
+ const blue=cx.createLinearGradient(1,0,68,0);blue.addColorStop(0,'#112778');blue.addColorStop(.58,'#083499');blue.addColorStop(1,'#0845ba');
+ const edge=()=>{cx.beginPath();cx.moveTo(.35,5.08);cx.bezierCurveTo(19,5.17,49,7.55,60,8.82);cx.lineTo(71.6,9.12);cx.lineTo(70.1,7.58);cx.bezierCurveTo(55,5.77,42,5.01,32,5.08);cx.closePath()};
+ edge();cx.fillStyle=blue;cx.fill();
+ cx.beginPath();cx.moveTo(25,5.08);cx.bezierCurveTo(43,5.39,56,6.14,70.1,7.71);cx.lineTo(70.1,6.88);cx.bezierCurveTo(56,5.39,44,4.99,25,5.08);cx.fillStyle=anaSky;cx.fill();
+ center(12.48,7.35,()=>anaMark(cx,4.46,1.04,'#112d84',true));
+ text('BOEING 747-8',57.6,4.78,2.45,.228,'#253752','italic bold 120px Arial');
+ for(const z of ports.slice(1)){
+  cx.strokeStyle='#f6faff';cx.lineWidth=.026;cx.beginPath();cx.roundRect(z-.58,5.02,1.16,1.89,.125);cx.stroke();
+ }
+}
+function anaFin(h,{cx,center,poly}){
+ poly(anaSky,[71.36,8.6],[75.56,19.24],[76.8,19.24],[72.64,8.6]);
+ poly('#f8f9fa',[56.8,8.6],[60.12,8.6],[62.29,10.04],[73.19,19.24],[71,19.6],[56.8,10]);
+ center(70.03,13.92,()=>{cx.rotate(h*.68);anaMark(cx,9.18,2.69,'#ffffff')});
+}
+
+</script><script>
 // Side projected lettering stays upright on both halves of the airframe.
 const images={};
 async function logos(){await Promise.all(Object.entries(EMBLEMS).map(async ([key,src])=>{let im=new Image();im.src=src;await im.decode();images[key]=im}))}
@@ -5761,14 +5796,14 @@ function raster(m,w,h,bounds,side,draw){
 }
 const shell={1:paint.clone(),'-1':paint.clone()},fin={1:paint.clone(),'-1':paint.clone()};
 function repaint(i,res=8192){
- makeKeelTexture();ventralPaint.color.set(['#d2d7dd','#f8f9fa','#82b6d2',jubilee,sfInk][i]).multiply(paint.color);
+ makeKeelTexture();ventralPaint.color.set(['#d2d7dd','#f8f9fa','#82b6d2',jubilee,sfInk,anaBelly][i]).multiply(paint.color);
  cowling.color.set(i===4?'#1c2028':i===2?'#1c496b':'#f4f6f8');
- blankPanel.color.set([0x152a56,0xeff1f2,0x1c496b,0xe7ebf0,0xffffff][i]);
- blankSeal.color.set([0x334979,0xbac0c8,0x315a74,0xb7c0cc,0xb7c0cc][i]);
+ blankPanel.color.set([0x152a56,0xeff1f2,0x1c496b,0xe7ebf0,0xffffff,0x174395][i]);
+ blankSeal.color.set([0x334979,0xbac0c8,0x315a74,0xb7c0cc,0xb7c0cc,0x778db6][i]);
  const ink='#111c34',blue='#061635',ivory='#f8f9fa',reg=['B-2485','D-ABYA','VC-25B'][i];
  for(const h of [-1,1]){
   raster(gearLabels[h],512,192,[0,0,1,1],h,({rect,text})=>{
-   rect(0,0,1,1,ivory);text(['2485','YA','USA','YN','SF'][i],.5,.5,.69,.62,ink)
+   rect(0,0,1,1,ivory);text(['2485','YA','USA','YN','SF','ANA'][i],.5,.5,.69,.62,ink)
   });
   raster(shell[h],res,res/8,[0,1,74.22,9.8],h,tools=>{const {cx,img,rect,text,poly,flag,center,star}=tools;
    rect(-1,0,80,12,ivory);
@@ -5796,6 +5831,7 @@ function repaint(i,res=8192){
     text('Boeing 747-8',11.99,5.36,2.32,.186,ink);text('Brandenburg',11.983,5.081,2.33,.173,ink);
    }else if(i===3)craneCentury(h,tools);
    else if(i===4)sfCargo(h,tools);
+   else if(i===5)anaBody(h,tools);
    else{
     // Public March 2023 blue/white VC-25B design, applied to the passenger shell.
     rect(0,0,78,5.64,'#82b6d2');rect(0,5.56,78,.8,'#1c496b');rect(0,6.36,78,.084,'#caa658');
@@ -5806,7 +5842,7 @@ function repaint(i,res=8192){
      cx.fillStyle='#f1dc9e';for(let j=0;j<36;j++)star(.66*Math.cos(j*tau/36),.66*Math.sin(j*tau/36),.035);
      poly('#c4a25b',[-.495,-.21],[-.14,-.11],[0,-.26],[.14,-.11],[.495,-.21],[.31,.04],[.12,.11],[.2,.37],[0,.29],[-.2,.37],[-.12,.11],[-.31,.04]);rect(-.121,-.08,.242,.225,'white');for(let j=-2;j<=2;j++)rect(j*.047,-.02,.024,.16,'#b72f37');rect(-.124,-.092,.25,.074,blue)});
    }
-   if(i<2)center(7.93,8.58,()=>{for(let j=0;j<5;j++){cx.rotate(tau/5);poly('#252932',[0,-.437],[-.146,-.195],[.135,-.25]);poly('#768393',[-.146,-.195],[.135,-.25],[.033,-.062])}});
+   if(i<2||i===5)center(7.93,8.58,()=>{for(let j=0;j<5;j++){cx.rotate(tau/5);poly('#252932',[0,-.437],[-.146,-.195],[.135,-.25]);poly('#768393',[-.146,-.195],[.135,-.25],[.033,-.062])}});
    // Small exit stencils, fuselage lap seams, drain and access covers.
    // The upper escape hatch interrupts the large lettering on the LH fuselage.
    if(i<3)rect(upperExit-upperDeck.width/2,upperDeck.sill,upperDeck.width,upperDeck.height,ivory);
@@ -5821,7 +5857,8 @@ function repaint(i,res=8192){
    for(let z of [7.12,7.39,17.45,42.67,54.35,56.13]){rect(z,4.28,.158,.126,'#8f999f');rect(z+.018,4.29,.12,.102,'#c7cdd2')}
   });
   raster(fin[h],2048,1024,[56.8,8.6,20,11],h,tools=>{const {img,rect,flag,text,poly}=tools;
-   rect(55,8,25,13,[ivory,blue,ivory,jubilee,sfInk][i]);
+   rect(55,8,25,13,[ivory,blue,ivory,jubilee,sfInk,'#0845ba'][i]);
+   if(i===5)anaFin(h,tools);
    if(i===3){img('bird',69.98,13.56,4.36,4.36);text('YN',72.08,18.67,.56,.28,ivory)}
    if(i===4){sfRoundel(tools,70.45,13.54,2.62,true)}
    if(i===0)img('ph',69.91,13.49,4.39,5.06);
@@ -5830,7 +5867,7 @@ function repaint(i,res=8192){
    rect(57,18.967,21,.015,'#a4adba');
   });
  }
- navyCap.color.set([ivory,blue,ivory,jubilee,sfInk][i]);
+ navyCap.color.set([ivory,blue,ivory,jubilee,sfInk,anaBlue][i]);
 }
 
 </script><script>
@@ -6443,7 +6480,7 @@ function setPaint(i){
   assemble(i===4);r.pose(motion.s);gearShading(stance.closed.visible);
  }
  activePaint=i;$('#brandName').textContent=brandNames[i];$('#brandToggle img').src=brandLogos[i];document.body.classList.toggle('freight',i===4);all('.brand-option').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));$('#brandOptions').hidden=true;$('#brandToggle').setAttribute('aria-expanded','false');
- repaint(i,Math.min(8192,renderer.capabilities.maxTextureSize));$('#caption b').innerText=['AIR CHINA   /   B-2485','LUFTHANSA   /   D-ABYA','VC-25B   /   2023 蓝白构想','LUFTHANSA 100   /   D-ABYN','SF AIRLINES   /   747-8F · B-2422 配色'][i];invalidate()}
+ repaint(i,Math.min(8192,renderer.capabilities.maxTextureSize));$('#caption b').innerText=['AIR CHINA   /   B-2485','LUFTHANSA   /   D-ABYA','VC-25B   /   2023 蓝白构想','LUFTHANSA 100   /   D-ABYN','SF AIRLINES   /   747-8F · B-2422 配色','ANA   /   747-8I 概念涂装'][i];invalidate()}
 function redraw(){
  if(!ready)return;const aspect=innerWidth/innerHeight,base=presets[mode][6],height=mode===3?102:mode===8?91:mode===9?55:mode<=2||mode===10||mode===11?39:mode===13?8.4:mode===19||mode===24?45:mode===31?10.8:base*.65;
  let scale=Math.max(base/aspect,height)*(innerWidth<=640?1.03:1)/zoom;
@@ -6494,7 +6531,7 @@ async function exportModel(){
  finally{baked.forEach(g=>g.dispose())}
 }
 const TExporter=window.GLTFExporter;
-$('#glb').onclick=async function(){motion.lock(true);this.disabled=true;this.textContent='正在打包…';try{const bytes=await exportModel();download(new Blob([bytes],{type:'model/gltf-binary'}),['B-2485','D-ABYA','Blue-concept','D-ABYN','SF-747-8F-concept'][activePaint]+(stance.closed.visible?'-gear-up':'')+'.glb')}catch(e){alert(e.message)}finally{motion.lock(false);this.disabled=false;this.textContent='导出当前姿态 GLB'}};
+$('#glb').onclick=async function(){motion.lock(true);this.disabled=true;this.textContent='正在打包…';try{const bytes=await exportModel();download(new Blob([bytes],{type:'model/gltf-binary'}),['B-2485','D-ABYA','Blue-concept','D-ABYN','SF-747-8F-concept','ANA-747-8I-concept'][activePaint]+(stance.closed.visible?'-gear-up':'')+'.glb')}catch(e){alert(e.message)}finally{motion.lock(false);this.disabled=false;this.textContent='导出当前姿态 GLB'}};
 const drag=new Map();let moved=0;canvas.oncontextmenu=e=>e.preventDefault();
 canvas.onpointerdown=e=>{if(!ready)return;document.activeElement?.blur?.();stopSpin();moved=0;canvas.setPointerCapture(e.pointerId);drag.set(e.pointerId,[e.clientX,e.clientY])};
 function pan(dx,dy){let k=(camera===ortho?ortho.top:dist*Math.tan(cam.fov*rad*.5))*2/innerHeight;const q=aircraft.quaternion.clone().invert().multiply(camera.quaternion);target.add(V(-dx*k,dy*k,0).applyQuaternion(q))}
@@ -6509,10 +6546,10 @@ window.onkeydown=e=>{if(!ready||$('dialog').open||e.ctrlKey||e.metaKey)return;if
 async function init(){
  resize();window.onresize=resize;studio();await logos();motion=controls();stance.rig=motion.rig;motion.rig.surfaceDoors=true;
  quickViews.forEach((id,i)=>{const b=document.createElement('button');b.textContent=presets[id][0];b.setAttribute('aria-keyshortcuts',String(i+1));b.onclick=()=>select(id);$('footer').append(b)});
- brandNames=['中国国航','汉莎航空','总统专机构想','汉莎百年 · D-ABYN','顺丰货机 · 747-8F'];
+ brandNames=['中国国航','汉莎航空','总统专机构想','汉莎百年 · D-ABYN','顺丰货机 · 747-8F','全日空 · ANA'];
  const blueMark='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="#101e43" d="M0 0h64v64H0z"/><circle cx="32" cy="32" r="24" fill="none" stroke="#d7b25e" stroke-width="3"/><path fill="#d7b25e" d="m32 8 5 17 18-3-14 11 8 16-17-9-17 9 8-16L9 22l18 3z"/></svg>');
  const sfMarkIcon='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#18202b"/><path d="M30 7a25 25 0 0 0-22 25M34 57a25 25 0 0 0 22-25" fill="none" stroke="white" stroke-width="5"/><text x="14" y="41" font-size="25" font-family="Arial" font-weight="bold" fill="white">SF</text><circle cx="47" cy="21" r="4" fill="#e92739"/></svg>');
- brandLogos=[EMBLEMS.ph,EMBLEMS.bird,blueMark,EMBLEMS.bird,sfMarkIcon];
+ brandLogos=[EMBLEMS.ph,EMBLEMS.bird,blueMark,EMBLEMS.bird,sfMarkIcon,anaIcon()];
  const brandOptions=$('#brandOptions');brandNames.forEach((name,i)=>{const b=document.createElement('button');b.className='brand-option';b.setAttribute('aria-pressed',String(i===0));b.innerHTML=`<img alt=""><span>${name}</span>`;b.querySelector('img').src=brandLogos[i];b.onclick=()=>setPaint(i);brandOptions.append(b)});
  $('#brandToggle').onclick=()=>{brandOptions.hidden=!brandOptions.hidden;$('#brandToggle').setAttribute('aria-expanded',String(!brandOptions.hidden))};
  document.addEventListener('pointerdown',e=>{if(!e.target.closest('.nav-brand-select')){brandOptions.hidden=true;$('#brandToggle').setAttribute('aria-expanded','false')}});

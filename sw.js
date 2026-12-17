@@ -1,5 +1,5 @@
 /* Only the explicitly listed studio shell is cached. Bump VERSION on release. */
-const VERSION = 'v15';
+const VERSION = 'v16';
 const CACHE_PREFIX = '747-su600-cn-studio-shell-';
 const CACHE_NAME = CACHE_PREFIX + VERSION;
 const APP_PATHS = new Set(['/studio/', '/studio/index.html']);
