@@ -76,14 +76,37 @@ function addEngines(K) {
     [0.390, 0.006], [0.440, 0.115], [0.550, 0.230], [0.720, 0.335],
     [0.940, 0.393], [1.200, 0.405], [1.470, 0.365], [1.650, 0.300]
   ];
-  const pylon = [
-    // z, lower edge, upper edge, half-width
-    [1.25, 1.625, 1.660, 0.025], [1.75, 1.665, 1.780, 0.145],
-    [2.45, 1.680, 1.910, 0.240], [3.45, 1.640, 2.010, 0.270],
-    [4.25, 1.500, 2.055, 0.255], [5.45, 1.270, 2.090, 0.215],
-    [6.25, 1.460, 2.080, 0.170], [6.90, 1.750, 2.040, 0.075],
-    [7.18, 1.950, 2.015, 0.012]
+  // Local copies of the wing sections surrounding the engines, kept consistent
+  // with wings.js: span, leading/trailing edge, leading-edge height, thickness.
+  const wingStations = [
+    [7.00, 28.05, 40.05, 4.22, 1.38], [11.93, 32.70, 42.05, 4.65, 1.04],
+    [16.00, 36.55, 44.12, 5.09, 0.84], [21.18, 41.60, 47.15, 5.65, 0.63],
+    [26.00, 45.20, 50.03, 6.09, 0.46]
   ];
+  function wingSection(x) {
+    x = Math.abs(x);
+    let i = 0;
+    while (i < wingStations.length - 2 && x > wingStations[i+1][0]) i++;
+    const a = wingStations[i], b = wingStations[i+1], t = (x-a[0])/(b[0]-a[0]);
+    return a.slice(1).map((v, j) => v + (b[j+1]-v)*t);
+  }
+  function wingHeights(x, z) {
+    const [le, te, y, thickness] = wingSection(x);
+    const q = Math.max(0, Math.min(1, (z-le)/(te-le)));
+    const h = 5*thickness*(0.2969*Math.sqrt(q)-0.1260*q-0.3516*q*q+
+      0.2843*q*q*q-0.1036*q*q*q*q);
+    const camber = (te-le)*0.014*Math.sin(Math.PI*q)*(1-0.32*Math.abs(x)/34.2);
+    return [y+camber-1.12*h, y+camber+0.88*h];
+  }
+  // Monotone interpolation avoids overshoot of the load-bearing web outline.
+  function profile(rows, z, col) {
+    let i = 0;
+    while (i < rows.length-2 && z > rows[i+1][0]) i++;
+    const a = rows[i], b = rows[i+1];
+    let t = Math.max(0, Math.min(1, (z-a[0])/(b[0]-a[0])));
+    t = t*t*(3-2*t);
+    return a[col] + (b[col]-a[col])*t;
+  }
   const bodyRadius = z => interpolate(body, z, 1);
   function wave(a, teeth) {
     const f = ((a / TAU * teeth) % 1 + 1) % 1;
@@ -330,23 +353,70 @@ function addEngines(K) {
     // Narrow heat-darkened seams at the rear core.
     ring(exhaustDark, 5.065, 5.079, z => 0.91 - 0.15*((z-3.40)/1.84) + 0.035*Math.sin(Math.PI*(z-3.40)/1.84) + 0.002, 1, 96);
 
-    // Curved wing-to-engine pylon: its upper rear intersects the wing just aft of
-    // the supplied leading edge (z + 5.45, y + 2.0). Both sides are rounded.
+    // The swept wing is not at the same z or height at both engines. Fit the
+    // web and its broad root to the actual local lower airfoil, not a flat y.
+    const section = wingSection(X), le = section[0]-Z, chord = section[1]-section[0];
+    const end = le + 0.43*chord;
+    const web = [
+      // z, bottom, top (relative to engine axis), half-width
+      [1.05, 1.69, 1.71, 0.025], [1.55, 1.70, 1.94, 0.23],
+      [2.30, 1.75, 2.18, 0.34], [3.25, 1.76, 2.29, 0.39],
+      [le-0.55, 1.76, 2.22, 0.39], [le+0.15, 1.76, 2.05, 0.36],
+      [le+0.90, 1.48, 1.95, 0.32], [end, 1.45, 1.90, 0.10]
+    ];
     const mount = builder();
-    mount.patch(48, 24, (u, v) => {
-      const z = 1.25 + 5.93*u, a = v*TAU;
-      const lo = interpolate(pylon,z,1), hi = interpolate(pylon,z,2), w = interpolate(pylon,z,3);
-      return [X + w*Math.cos(a), Y + (lo+hi)/2 + (hi-lo)*0.5*Math.sin(a), Z + z];
+    mount.patch(112, 32, (u, v) => {
+      const z = 1.05 + (end-1.05)*u, a = v*TAU;
+      const x = X + profile(web,z,3)*Math.cos(a);
+      let hi = Y + profile(web,z,2), lo = Y + profile(web,z,1);
+      const localWing = wingSection(x);
+      // Approach the swept nose from below even between mesh samples; simply
+      // clipping vertices aft of the LE can leave triangles above its surface.
+      hi = Math.min(hi, localWing[2]-0.025 + 0.5*Math.max(0, localWing[0]-(Z+z)));
+      if (Z+z >= localWing[0]) {
+        const [bottom, top] = wingHeights(x, Z+z);
+        hi = Math.min(hi, bottom+0.018, top-0.002);
+      }
+      lo = Math.min(lo, hi-0.015);
+      return [x, lo + (hi-lo)*(0.5+0.5*Math.sin(a)), Z+z];
     });
     mount.mesh(pylonMat);
-    // A restrained joint line along either flank of the pylon.
-    const pylonLines = builder();
-    for (const sign of [-1, 1]) pylonLines.patch(36, 1, (u, v) => {
-      const z = 2.45 + 4.15*u, lo = interpolate(pylon,z,1), hi = interpolate(pylon,z,2);
-      const a = (sign > 0 ? 0 : Math.PI) + (v-0.5)*0.022;
-      return [X + (interpolate(pylon,z,3)+0.003)*Math.cos(a), Y + (lo+hi)/2 + (hi-lo)*0.5*Math.sin(a), Z+z];
+
+    // Wide canoe root blends the web into the lower skin. Its upper half is
+    // just inside the wing; the visible lower half follows the curved airfoil.
+    const root = builder();
+    root.patch(80, 40, (u, v) => {
+      const z = le + chord*(0.21 + 0.39*u), a = TAU*v;
+      const shape = Math.pow(Math.max(0, Math.sin(Math.PI*u)), 0.75);
+      const x = X + 0.72*shape*Math.cos(a);
+      const [bottom, top] = wingHeights(x, Z+z);
+      const buried = Math.min(bottom+0.012, top-0.002);
+      return [x, buried - 0.34*shape*Math.max(0, -Math.sin(a)), Z+z];
     });
-    pylonLines.mesh(seamMat);
+    root.mesh(pylonMat);
+
+    // A separate saddle is bonded only to the fixed forward cowl. The aft
+    // translating sleeve and its cascade are left untouched by the saddle.
+    const saddle = builder();
+    saddle.patch(48, 24, (u, v) => {
+      const z = 0.95 + 1.37*u;
+      const shape = Math.pow(Math.max(0, Math.sin(Math.PI*u)), 0.7);
+      const a = Math.PI/2 + (v-0.5)*0.86*shape;
+      const r = bodyRadius(z) + 0.004 + 0.08*shape*Math.sin(Math.PI*v);
+      return pt(r, a, z);
+    });
+    saddle.mesh(pylonMat);
+    // Sliding dorsal track: close the daylight gap over the translating cowl.
+    // Its crown stays below the fixed web over the 0.80 m reverser stroke.
+    const track = builder(sleeve);
+    track.patch(52, 28, (u,v) => {
+      const z=2.35+1.69*u, x=(v-.5)*.51;
+      const lower=Math.sqrt(bodyRadius(z)**2-x*x)-.005;
+      const crown=Math.min(1.737,profile(web,z+.8,1)-.018);
+      const blend=1-Math.pow(Math.abs(2*v-1),4);
+      return [X+x,Y+lower+Math.max(0,crown-lower)*blend,Z+z];
+    });
+    track.mesh(pylonMat);
 
     // Subtle panel breaks and latch details conform to the compound nacelle surface.
     const lines = builder(), aftLines = builder(sleeve), rivets = builder(sleeve);

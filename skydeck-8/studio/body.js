@@ -83,10 +83,13 @@ function addBody(parent,lacquer,rig=null,freighter=false){
     return [h*x,y,z,z/74.22,(y-1)/9.8];
   },h<0);
   // Cut in the original surface grid, matching the sill samples of the doors.
-  gearWell(parent,shellHalf,161,212,221,140,151,2.81);
   const articulated=!!sectionLayers.get(parent)?.rig;
+  // The moving truck is wider than the old strut-only opening. The static
+  // model retains its original pocket; the rig uses a shared, deeper bay.
+  gearWell(parent,shellHalf,161,212,221,articulated?138:140,articulated?153:151,articulated?4.65:2.81);
   gearWell(parent,shellHalf,161,81,articulated?109:94,articulated?148:151,160,3.49);
-  if(articulated)gearWell(parent,shellHalf,161,200,212,134,157,3.94);
+  // Widen the transfer opening to contain the wing-truck swept envelope.
+  if(articulated)gearWell(parent,shellHalf,161,200,212,126,157,3.94);
   mapBelly(parent,shellHalf,h);
   bellyDetails(parent,h);
   const deployed=rig?.gearParts.noseLeg||sectionLayers.get(parent)?.open||parent;

@@ -191,7 +191,11 @@ function addWings(K) {
       const forward = (side > 0) === upper;
       for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < stride - 1; j++) {
         const x = (xs[i] + xs[i + 1]) / 2, q = (qs[j] + qs[j + 1]) / 2;
-        if ((x > 3.1 && x < 33.65 && q < 0.145) ||
+        // These wing-root sheets are inside the fuselage. Leave the common
+        // wheel bay clear instead of drawing buried wing skins across it.
+        const z0=point(side,x,qs[j],upper,0)[2],z1=point(side,x,qs[j+1],upper,0)[2];
+        const wheelBay=sectionLayers.get(plane)?.rig&&xs[i+1]<=3.1&&Math.max(z0,z1)>34.0&&Math.min(z0,z1)<37.8;
+        if (wheelBay || (x > 3.1 && x < 33.65 && q < 0.145) ||
             (inRange(x, trailing) && q > 0.76) ||
             (upper && x > spoilerBreaks[0] && x < spoilerBreaks[spoilerBreaks.length - 1] &&
               q > 0.505 && q < 0.735)) continue;

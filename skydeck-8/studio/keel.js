@@ -88,6 +88,10 @@ function shadeUnderside(root,shell){
 function gearWell(parent,surface,stride,u0,u1,v0,v1,roof){
  const g=surface.geometry,p=g.attributes.position,src=g.index.array,kept=[],lids=[];
  const layers=sectionLayers.get(parent),nose=roof===3.49,wing=stride!==161;
+ const transfer=!wing&&!nose&&roof===3.94;
+ // Approximate common-bay headroom for the swept trucks and nose tyres.
+ if(nose&&layers?.rig)roof=3.85;
+ if(transfer)roof=5.7;
  const at=(i,j)=>V().fromBufferAttribute(p,i*stride+j).toArray();
  for(let k=0;k<src.length;k+=3){
    const i=src[k],j=src[k+1],l=src[k+2];
@@ -117,35 +121,56 @@ function gearWell(parent,surface,stride,u0,u1,v0,v1,roof){
    const p=V(...a).lerp(V(...b),.19+.31*k);oval(layers.closed,metal,[p.x,p.y-.012,p.z],[.069,.012,.025],10);
   }
  }
- if(layers&&!wing&&!nose&&roof!==3.94){
+ if(layers&&!wing&&!nose&&!transfer){
   const mid=Math.round((v0+v1)/2);
   const track=Array.from({length:u1-u0+1},(_,i)=>at(u0+i,mid));
   line(layers.closed,jointMat,.012,track,6);
   line(layers.closed,jointMat,.012,rim,6);
  }
- const walls=sheet(parent,bayInside,rim.length-1,1,(u,t)=>{const [x,y,z]=rim[Math.round(u*(rim.length-1))];return [x,mix(y,roof,t),z]});
- if(roof===3.94){
+ const wellStart=parent.children.length;
+ const walls=sheet(parent,bayInside,rim.length-1,transfer?6:1,(u,t)=>{const [x,y,z]=rim[Math.round(u*(rim.length-1))];return [x,mix(y,roof,t),z]});
+ if(transfer){
   // The body and wing trucks pass into this common bay from aft and outboard.
   const ix=Array.from(walls.geometry.index.array),n=u1-u0,m=v1-v0;
-  walls.geometry.setIndex(ix.slice(6*(n+m)));
+  walls.geometry.setIndex(ix.slice(6*6*(n+m)));
   // Enclose the upper bay above both side entrances: no line of sight into the cabin.
-  for(const [count,edge,low] of [[n,i=>at(i+u0,v0),3.15],[m,j=>at(u1,j+v0),2.81]]){
-   sheet(parent,bayInside,count,1,(u,v)=>{const [x,,z]=edge(Math.round(u*count));return [x,mix(low,roof,v),z]});
+  for(const [count,edge,low] of [[n,i=>at(i+u0,v0),3.15],[m,j=>at(u1,j+v0),3.75]]){
+   sheet(parent,bayInside,count,6,(u,v)=>{const [x,,z]=edge(Math.round(u*count));return [x,mix(low,roof,v),z]});
    for(let j=1;j<count;j+=3){const [x,,z]=edge(j);line(parent,bayBeam,.026,[[x,low,z],[x,roof,z]])}
   }
+  // Frame the open lower passage without placing a wall in the truck path.
+  line(parent,bayBeam,.035,seq(m,u=>{const [x,,z]=at(u1,v0+Math.round(u*m));return [x,3.75,z]}));
   sheet(parent,bayInside,n,m,(u,v)=>{const [x,,z]=at(u0+Math.round(u*n),v0+Math.round(v*m));return [x,roof,z]});
   for(let i=u0+1;i<u1;i+=2)line(parent,bayBeam,.032,[v0,v1].map(j=>{const [x,,z]=at(i,j);return [x,roof-.033,z]}));
+  // The lower lip follows the broad wing fairing, not the narrower cabin.
+  // Draw the ceiling and ribs back inside the pressure shell above the tyres.
+  for(const part of parent.children.slice(wellStart)){
+   const geo=part.geometry,pos=geo.attributes.position;
+   for(let k=0;k<pos.count;k++){
+    const x=pos.getX(k),limit=3.65-.83*smooth((pos.getY(k)-3.76)/.86);
+    if(Math.abs(x)>limit)pos.setX(k,Math.sign(x)*limit);
+   }
+   geo.computeVertexNormals();
+  }
   return;
  }
  if(nose){const ix=Array.from(walls.geometry.index.array);ix.splice(6*(u1-u0+v1-v0),6*(u1-u0));walls.geometry.setIndex(ix)}
+ // The enlarged body pocket joins the forward wheel bay. Remove the shared
+ // end wall instead of letting the truck pass through an internal partition.
+ if(!wing&&!nose&&roof===4.65){
+  const ix=Array.from(walls.geometry.index.array),n=u1-u0,m=v1-v0;
+  ix.splice(6*(2*n+m),6*m);walls.geometry.setIndex(ix);
+ }
  sheet(parent,bayInside,u1-u0,v1-v0,(u,t)=>{const [x,,z]=at(Math.round(mix(u0,u1,u)),Math.round(mix(v0,v1,t)));return [x,roof,z]});
+ const openFore=!wing&&!nose&&roof===4.65,foreStart=2*(u1-u0)+(v1-v0);
  for(let j=0;j<rim.length-1;j+=2){
+   if(openFore&&j>=foreStart)continue;
    const [x,y,z]=rim[j];if(nose&&Math.abs(x)<.05)continue;if(roof-y>.095)line(parent,bayBeam,.019,[[x,y+.061,z],[x,roof,z]]);
  }
  for(let i=u0+1;i<u1;i+=2){const a=at(i,v0),b=at(i,v1);line(parent,bayBeam,.031,[[a[0],roof-.032,a[2]],[b[0],roof-.032,b[2]]])}
- if(!nose)line(parent,lipMat,.019,rim,7);
+ if(!nose)line(parent,lipMat,.019,openFore?rim.slice(0,foreStart+1):rim,7);
  else line(parent,lipMat,.013,rim.slice(0,u1-u0+1),6);
- wellHardware(parent,at,u0,u1,v0,v1,roof,nose);
+ wellHardware(parent,at,u0,u1,v0,v1,roof,nose,openFore);
 }
 function bellyDetails(parent,h){
  // Local coordinates are axial station and skin fraction; the small constant

@@ -13,7 +13,17 @@ function pose(t){rig.pose({gear:t,flaps:t,spoilers:t,reverse:t,fan:t*1.8,wiper:t
 const start=pose(0),mid=pose(.5);for(const re of [/Truck$/,/^noseLeg/,/^flap-/,/^spoiler-/,/-sleeve$/ ,/-fan$/, /^(doors|upper|cargo) /]){
  const selected=match(re);assert(selected.length);for(const o of selected){let i=groups.indexOf(o);assert.notDeepEqual(mid[i],start[i],o.name)}}
 for(const o of match(/^Cover (Nose|Wheel) bay/))assert(o.quaternion.angleTo(new T.Quaternion())>1.5);
-pose(.89);for(const o of match(/^Cover /))assert(o.quaternion.angleTo(new T.Quaternion())>.01);
+pose(.89);for(const o of match(/^Cover /)){
+ const angle=o.quaternion.angleTo(new T.Quaternion());
+ assert(/^Cover Wing /.test(o.name)?angle<1e-6:angle>.01,o.name);
+}
+for(let i=0;i<=80;i++){
+ pose(i/80);
+ for(const o of match(/^Cover Wheel bay /)){
+  const p=o.children[0].geometry.attributes.position,side=o.name.includes(' L ')?-1:1;
+  for(let k=0;k<p.count;k++)assert(side*V().fromBufferAttribute(p,k).applyMatrix4(o.matrix).x>0,'door crossed keel');
+ }
+}
 pose(1);for(const o of match(/^Cover /))assert(o.quaternion.angleTo(new T.Quaternion())<1e-6);
 for(const o of match(/Truck$|^noseLeg/))assert(!o.visible);for(const o of match(/-sleeve$/))assert(Math.abs(o.position.z-.8)<1e-6);
 assert.deepEqual(pose(.5),mid);assert.deepEqual(pose(0),start);for(const o of match(/Truck$|^noseLeg/))assert(o.visible);

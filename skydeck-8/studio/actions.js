@@ -1,13 +1,14 @@
 function controls(){
  const rig=createRig(aircraft),world=buildEnvironments(scene,renderer);
  const titles=['影棚','机场跑道','云海','海洋','山脉','草原河流'];
- const gradients=['#b9cbdc,#eff4fa','#82bbdb 44%,#97a36b 44%,#495365 75%','#5499d5,#f8fbff 66%,#94c2ea','#abd6eb 40%,#048998 60%,#075887','#7798b8 33%,#eef4fa 45%,#345574','#799859 33%,#82c8d3 48%,#9fae51 62%'];
+
  const airborneFan=.5;
  const speed={gear:5.8,reverse:2.4,flaps:4.8,spoilers:1.45,cargo:4,upper:3,doors:3.3,thrust:2.6};
  const empty=()=>({gear:0,flaps:0,spoilers:0,reverse:0,cargo:0,upper:0,doors:[0,0,0,0,0],thrust:0,wiper:0});
  const targetState=empty(),progress=empty(),s={...empty(),fan:0},widgets={};
  let locationId=0,paused=false,wipeTime=0,lastGear=0,elapsed=0,demoIndex=-1,chosen=0,exporting=false;
  function menu(id){
+  if(id){$('#brandOptions').hidden=true;$('#brandToggle').setAttribute('aria-expanded','false')}
   for(const [node,button] of [['actions','ops'],['locations','places']]){
    const active=node===id&&!exporting;$('#'+node).hidden=!active;$('#'+button).setAttribute('aria-expanded',String(active));
   }
@@ -17,13 +18,13 @@ function controls(){
  all('.dismiss').forEach(b=>b.onclick=()=>menu(''));
  function sceneTo(i){
   if(!ready)return;stopDemo();menu('');if(i!==locationId)photo.resetTrails();world.select(i);locationId=i;const aim=aircraft.localToWorld(target.clone());attitude.sceneChanged(i);target.copy(aircraft.worldToLocal(aim));syncTrails();document.body.classList.toggle('world',i!==0);
-  mark('[data-scene]',i);$('#places').textContent='场景 · '+titles[i];
+  mark('[data-scene]',i);studioIcons.place(i,titles[i]);
   if(i){targetState.gear=+(i>1);targetState.reverse=0;targetState.thrust=i===1?.12:airborneFan;if(i>1)progress.thrust=s.thrust=airborneFan;targetState.upper=targetState.cargo=0;targetState.doors.fill(0);targetState.flaps=targetState.spoilers=0;pause(false)}
   renderer.shadowMap.needsUpdate=true;sync();invalidate();
  }
- titles.forEach((title,i)=>{let b=document.createElement('button');b.dataset.scene=i;b.innerHTML=`<i style="background:linear-gradient(160deg,${gradients[i]})"></i>${title}<span>0${i}</span>`;b.onclick=()=>sceneTo(i);$('#locations').append(b)});mark('[data-scene]',0);
- function pause(v){paused=v;$('#pause').textContent=paused?'继续':'暂停';$('#pause').classList.toggle('on',paused);invalidate()}
- function stopDemo(){demoIndex=-1;$('#demo').textContent='依次演示';$('#demo').classList.remove('on')}
+ titles.forEach((title,i)=>{let b=document.createElement('button');b.dataset.scene=i;b.innerHTML=`${studioIcons.scene(i)}${title}<span>0${i}</span>`;b.onclick=()=>sceneTo(i);$('#locations').append(b)});mark('[data-scene]',0);
+ function pause(v){paused=v;$('#pause').textContent=paused?'继续':'暂停';$('#pause').setAttribute('aria-pressed',String(paused));invalidate()}
+ function stopDemo(){demoIndex=-1;$('#demo').textContent='依次演示';$('#demo').setAttribute('aria-pressed','false')}
  function user(){stopDemo();pause(false)}
  function focus(k){
   const i={gear:25,spoilers:32,flaps:26,reverse:27,thrust:5,wiper:12,upper:29,cargo:30,doors:28}[k];
@@ -46,7 +47,7 @@ function controls(){
  }
  function row(k,label,words){
   const r=document.createElement('div');r.className='row';r.dataset.part=k;
-  r.innerHTML=`<label for="part-${k}">${label}</label><main>${words?'<button style="flex:1"></button>':'<input type="range" min="0" max="100" value="0"><span></span>'}</main><button class="eye" aria-label="聚焦${label}" title="聚焦${label}">◎</button>`;
+  r.innerHTML=`<label for="part-${k}">${studioIcons.part(k)}${label}</label><main>${words?'<button style="flex:1"></button>':'<input type="range" min="0" max="100" value="0"><span></span>'}</main><button class="eye" aria-label="聚焦${label}" title="近距离观察${label}">${studioIcons.part('zoom')}</button>`;
   const elem=r.querySelector('main>*');elem.id='part-'+k;elem.setAttribute('aria-label',label);r.lastChild.onclick=()=>focus(k);
   const w=widgets[k]={words};if(words){w.button=elem;elem.onclick=()=>toggle(k)}else{w.slider=elem;w.value=elem.nextSibling;elem.oninput=()=>{user();set(k,+elem.value/100)}}
   $('#controls').append(r);return r;
@@ -66,7 +67,7 @@ function controls(){
   if(demoIndex===4)targetState.spoilers=targetState.flaps=0;
   set(key,value);focus(key);
  }
- $('#demo').onclick=()=>{if(demoIndex>=0){stopDemo();return}reset();$('#demo').textContent='结束演示';$('#demo').classList.add('on');next()};
+ $('#demo').onclick=()=>{if(demoIndex>=0){stopDemo();return}reset();$('#demo').textContent='结束演示';$('#demo').setAttribute('aria-pressed','true');next()};
  function update(dt){
   if(exporting||paused)return false;
   if(demoIndex>=0&&(elapsed-=dt)<=0)next();

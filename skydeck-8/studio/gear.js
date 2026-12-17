@@ -36,9 +36,13 @@ function addGear(K) {
   // 0 is down, 1 is up. Clear the small leaves first; the larger well
   // covers start closing at .76, after the rigid gear has swung inside.
   const legProgress = state => phase(state.gear, .14, .76);
-  function legMotion(group, state, pivot, axis, angle, lift = 0, aft = 0) {
-    const t = legProgress(state);
-    K.pivot(group, pivot, axis, angle * t, [0, lift * t, aft * t]);
+  function bodyClearance(state) {
+    // Approximate short trunnion travel clears the forward leaf before it opens.
+    return .28 * phase(state.gear, 0, .05) * (1 - phase(state.gear, .41, .54));
+  }
+  function legMotion(group, state, pivot, axis, angle, lift = 0, aft = 0, clearance = 0, progress = legProgress) {
+    const t = progress(state);
+    K.pivot(group, pivot, axis, angle * t, [0, lift * t, aft * t + clearance]);
     group.visible = state.gear < 1;
   }
   function doorMotion(group, state, pivot, axis, side, closedAngle) {
@@ -325,19 +329,21 @@ function addGear(K) {
     // Virtual trunnion travel accommodates the approximate bays. Keep the
     // body bogies aft of the wing bogies and above the belly when stowed.
     const lift = wing ? .45 : .90, aft = wing ? 0 : .35;
+    // Stow the wing trucks first so their tyres do not pass through the body trucks.
+    const progress = state => wing ? phase(state.gear, .14, .46) : phase(state.gear, .40, .76);
     // The truck pitches about its own pin before following the leg. Compose
     // two world-coordinate pivot transforms, without recentering the meshes.
     const legPose = animated ? new T.Group() : null;
     target = part(name + 'Truck', (group, state) => {
       // applyMatrix4 decomposes the pose; reset any round-off in its scale.
       group.scale.set(1, 1, 1);
-      const t = legProgress(state);
+      const t = progress(state);
       // The body truck counter-rotates to level as its leg swings forward;
       // the wing truck retains its smaller fore/aft tilt.
-      const pitch = wing ? -.48 * phase(state.gear, .18, .68)
-                         : -angle * phase(state.gear, .18, .76);
+      const pitch = wing ? -.48 * phase(state.gear, .16, .42)
+                         : -angle * phase(state.gear, .42, .76);
       K.pivot(group, [x, .94, z], [1, 0, 0], pitch);
-      K.pivot(legPose, pivot, axis, angle * t, [0, lift * t, aft * t]);
+      K.pivot(legPose, pivot, axis, angle * t, [0, lift * t, aft * t + (wing ? 0 : bodyClearance(state))]);
       legPose.updateMatrix();
       group.applyMatrix4(legPose.matrix);
       group.visible = state.gear < 1;
@@ -357,7 +363,7 @@ function addGear(K) {
       }
     }
     target = part(name + 'Leg', (group, state) =>
-      legMotion(group, state, pivot, axis, angle, lift, aft));
+      legMotion(group, state, pivot, axis, angle, lift, aft, wing ? 0 : bodyClearance(state), progress));
     // Oleopneumatic leg: polished sliding piston below the larger upper barrel.
     const base = v(x, 0.94, z);
     const knee = v(x, 1.54, z - 0.035);

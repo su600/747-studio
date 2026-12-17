@@ -129,12 +129,12 @@ function makeKeelTexture(){
  ventralPaint.map=map;ventralPaint.roughness=paint.roughness;ventralPaint.needsUpdate=true;
 }
 // Inner structure is illustrative; no assumption of a fully simulated gear cycle.
-function wellHardware(parent,at,u0,u1,v0,v1,roof,nose){
+function wellHardware(parent,at,u0,u1,v0,v1,roof,nose,openFore=false){
  const rails=[[at(u0,v0),at(u1,v0)],[at(u0,v1),at(u1,v1)],[at(u0,v0),at(u0,v1)],[at(u1,v0),at(u1,v1)]];
  const [a]=rails[0],op=rails[1];
  const cx=(a[0]+op[1][0])*.5,cz=(a[2]+op[1][2])*.5;
  for(const [k,[p,q]] of rails.entries()){
-  if((nose&&k===1)||Math.hypot(p[0]-q[0],p[2]-q[2])<.53)continue;
+  if((nose&&k===1)||(openFore&&k===2)||Math.hypot(p[0]-q[0],p[2]-q[2])<.53)continue;
   const point=(u,v,off)=>{const x=mix(p[0],q[0],u),z=mix(p[2],q[2],u),len=Math.hypot(x-cx,z-cz)||1;
     return [x+(cx-x)*off/len,mix(mix(p[1],q[1],u),roof,v),z+(cz-z)*off/len]};
   for(const v of [.135,.86])line(parent,doorLining,.023,seq(10,t=>point(t,v,.025)),7);

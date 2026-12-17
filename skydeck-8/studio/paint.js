@@ -18,15 +18,36 @@ function raster(m,w,h,bounds,side,draw){
  m.map?.dispose();m.map=new T.CanvasTexture(c);m.map.colorSpace=T.SRGBColorSpace;m.map.anisotropy=8;m.needsUpdate=true;
 }
 const shell={1:paint.clone(),'-1':paint.clone()},fin={1:paint.clone(),'-1':paint.clone()};
+// A shared, deterministic satin-paint roughness tile. The side projection spans
+// 74.22 x 9.8 m: 8 x 1 repeats keep the grain roughly square on the fuselage.
+// Mipmaps soften it at a distance; the livery atlas and its graphics stay intact.
+function paintMicrotexture(){
+ const size=128,grid=32,c=document.createElement('canvas');c.width=c.height=size;
+ const ctx=c.getContext('2d'),pixels=ctx.createImageData(size,size);let seed=7478;
+ const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ const coarse=Array.from({length:grid*grid},random);
+ const sample=(x,y)=>coarse[(y%grid)*grid+x%grid];
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const a=x/4,b=y/4,i=Math.floor(a),j=Math.floor(b),u=a-i,v=b-j;
+  const low=mix(mix(sample(i,j),sample(i+1,j),u),mix(sample(i,j+1),sample(i+1,j+1),u),v);
+  const value=Math.round(232+32*(low-.5)+14*(random()-.5)),p=4*(y*size+x);
+  pixels.data[p]=pixels.data[p+1]=pixels.data[p+2]=value;pixels.data[p+3]=255;
+ }
+ ctx.putImageData(pixels,0,0);
+ const map=new T.CanvasTexture(c);map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(8,1);
+ return map;
+}
+const microtexture=paintMicrotexture();
+for(const m of Object.values(shell)){m.roughnessMap=microtexture;m.roughness=.264}
 function repaint(i,res=8192){
- makeKeelTexture();ventralPaint.color.set(['#d2d7dd','#f8f9fa','#82b6d2',jubilee,sfInk,anaBelly][i]).multiply(paint.color);
+ makeKeelTexture();ventralPaint.color.set(['#d2d7dd','#f8f9fa','#82b6d2',jubilee,sfInk,anaBelly,sunriseBelly][i]).multiply(paint.color);
  cowling.color.set(i===4?'#1c2028':i===2?'#1c496b':'#f4f6f8');
- blankPanel.color.set([0x152a56,0xeff1f2,0x1c496b,0xe7ebf0,0xffffff,0x174395][i]);
- blankSeal.color.set([0x334979,0xbac0c8,0x315a74,0xb7c0cc,0xb7c0cc,0x778db6][i]);
+ blankPanel.color.set([0x152a56,0xeff1f2,0x1c496b,0xe7ebf0,0xffffff,0x174395,0xf8f9fa][i]);
+ blankSeal.color.set([0x334979,0xbac0c8,0x315a74,0xb7c0cc,0xb7c0cc,0x778db6,0xb7c0cc][i]);
  const ink='#111c34',blue='#061635',ivory='#f8f9fa',reg=['B-2485','D-ABYA','VC-25B'][i];
  for(const h of [-1,1]){
   raster(gearLabels[h],512,192,[0,0,1,1],h,({rect,text})=>{
-   rect(0,0,1,1,ivory);text(['2485','YA','USA','YN','SF','ANA'][i],.5,.5,.69,.62,ink)
+   rect(0,0,1,1,ivory);text(['2485','YA','USA','YN','SF','ANA','6067'][i],.5,.5,.69,.62,ink)
   });
   raster(shell[h],res,res/8,[0,1,74.22,9.8],h,tools=>{const {cx,img,rect,text,poly,flag,center,star}=tools;
    rect(-1,0,80,12,ivory);
@@ -35,9 +56,13 @@ function repaint(i,res=8192){
     rect(0,0,78,band-.393,'#d2d7dd');rect(0,band-.396,78,.707,'#152a56');
     rect(0,band+.31,78,.094,'#f7faff');rect(0,band+.403,78,.15,'#163063');
     rect(0,band+.553,78,.04,'#749fc6');rect(0,band-.445,78,.052,'#6589a6');
-    flag(12.72,7.43,1.95,false);img('air',19.8,7.44,7.25,.981);
-    // The six calligraphic characters are spaced over the middle cabin.
-    center(31.48,7.46,()=>{const im=images.cn;cx.drawImage(im,-6.75,-.562,13.5,1.124)});
+    flag(12.72,7.43,1.95,false);
+    // Slightly embolden the original transparent wordmarks, without replacing them.
+    const heavier=(key,z,y,w,h,r)=>center(z,y,()=>{
+     for(const [x,v] of [[-r,0],[r,0],[0,-r],[0,r],[0,0]])cx.drawImage(images[key],-w/2+x,-h/2+v,w,h);
+    });
+    heavier('air',19.8,7.44,7.25,.981,.012);
+    heavier('cn',31.48,7.46,13.5,1.124,.018);
     text(reg,57.22,6.94,2.37,.38,ink);text('BOEING 747-8',62.86,6.01,2.82,.227,'white','italic bold 120px Arial');
    }else if(i===1){
     poly(blue,[52.56,1],[57.59,5.85],[61.46,9.25],[69.86,10],[72.9,7.06],[70.1,4.3],[64.84,1]);
@@ -55,6 +80,7 @@ function repaint(i,res=8192){
    }else if(i===3)craneCentury(h,tools);
    else if(i===4)sfCargo(h,tools);
    else if(i===5)anaBody(h,tools);
+   else if(i===6)sunriseBody(h,tools);
    else{
     // Public March 2023 blue/white VC-25B design, applied to the passenger shell.
     rect(0,0,78,5.64,'#82b6d2');rect(0,5.56,78,.8,'#1c496b');rect(0,6.36,78,.084,'#caa658');
@@ -80,8 +106,9 @@ function repaint(i,res=8192){
    for(let z of [7.12,7.39,17.45,42.67,54.35,56.13]){rect(z,4.28,.158,.126,'#8f999f');rect(z+.018,4.29,.12,.102,'#c7cdd2')}
   });
   raster(fin[h],2048,1024,[56.8,8.6,20,11],h,tools=>{const {img,rect,flag,text,poly}=tools;
-   rect(55,8,25,13,[ivory,blue,ivory,jubilee,sfInk,'#0845ba'][i]);
+   rect(55,8,25,13,[ivory,blue,ivory,jubilee,sfInk,'#0845ba',sunriseRed][i]);
    if(i===5)anaFin(h,tools);
+   if(i===6)sunriseFin(h,tools);
    if(i===3){img('bird',69.98,13.56,4.36,4.36);text('YN',72.08,18.67,.56,.28,ivory)}
    if(i===4){sfRoundel(tools,70.45,13.54,2.62,true)}
    if(i===0)img('ph',69.91,13.49,4.39,5.06);
@@ -90,5 +117,5 @@ function repaint(i,res=8192){
    rect(57,18.967,21,.015,'#a4adba');
   });
  }
- navyCap.color.set([ivory,blue,ivory,jubilee,sfInk,anaBlue][i]);
+ navyCap.color.set([ivory,blue,ivory,jubilee,sfInk,anaBlue,sunriseRed][i]);
 }

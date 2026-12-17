@@ -12,7 +12,7 @@ const attitude=(()=>{
   aircraft.rotation.set(pitch*rad,0,bank*rad,'XYZ');
   aircraft.position.copy(noseAxis).sub(noseAxis.clone().applyQuaternion(aircraft.quaternion));
   aircraft.updateMatrixWorld(true);renderer.shadowMap.needsUpdate=true;
-  $('#level').textContent=pitch||bank?`${Math.round(pitch)}° / ${Math.round(-bank)}°`:'回平';invalidate();
+  $('#level').title=`俯仰 ${Math.round(pitch)}° / 侧倾 ${Math.round(-bank)}° · 点击回平（0）`;invalidate();
  }
  function sceneChanged(id){pad.hidden=id===1;held.clear();if(id===1){level();pitch=bank=0;apply()}}
  function update(dt){

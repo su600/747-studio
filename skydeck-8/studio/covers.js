@@ -5,18 +5,28 @@ function wellLeaves(layers,src,ix,stride,u0,u1,v0,v1,at,mat,side,nose,wing){
  const along=wing?[v0,v1]:[u0,u1], across=wing?[u0,u1]:[v0,v1];
  const mid=Math.round((across[0]+across[1])/2);
  const span=nose?[[81,94],[94,u1]]:[along];
+ // 747-400 AMM 57-43-00 Fig. 2: outboard support fittings, then
+ // a second hinge joining the two strut leaves. Angles fitted for this model.
+ let wingCarrier;
  for(const [a,b] of span)for(const outer of (nose?[true]:[true,false])){
-  const aft=nose&&a===94, hinge=across[+(wing===outer)],edge=nose?v1:mid;
+  const aft=nose&&a===94, hinge=wing&&!outer?mid:across[+(wing===outer)],edge=nose?v1:wing&&!outer?u0:mid;
   const pos=(i,j)=>wing?at(j,i):at(i,j),A=pos(a,hinge),B=pos(b,hinge);
   const axis=V(...B).sub(V(...A)).normalize().toArray();
   const label=(nose?aft?'Nose bay':'Nose strut':wing?'Wing':transfer?'Wheel bay':'Body')+(side<0?' L':' R')+(outer?' outer':' inner');
   const ease=(t,l,r)=>smooth((t-l)/(r-l));
   const leaf=rig.moving('Cover '+label,(node,s)=>{
    const t=s.gear;
-   const swing=transfer?ease(t,0,.16)*(1-ease(t,.78,1)):aft?ease(t,0,.15)*(1-ease(t,.76,.97)):1-ease(t,nose?.76:wing?.77:.8,nose?.96:1);
-   const angle=(transfer?(outer?2.58:1.55):nose?1.68:wing?1.72:1.69)*side*(outer?1:-1)*swing;
+   const swing=transfer?ease(t,.05,.14)*(1-ease(t,.78,1)):aft?ease(t,0,.15)*(1-ease(t,.76,.97)):1-ease(t,nose?.76:wing?.77:.8,nose?.96:1);
+   if(wing){
+    const fold=1-ease(t,.31,.51);
+    rig.pivot(node,A,axis,side*(outer?1.67*fold:.54*(1-ease(t,.27,.43))));
+    if(outer)node.updateMatrix();else{node.updateMatrix();node.matrix.premultiply(wingCarrier.matrix);node.matrix.decompose(node.position,node.quaternion,node.scale)}
+    return;
+   }
+   const angle=(transfer?(outer?1.65:1.74):nose?1.68:2.45)*side*(outer?1:-1)*swing;
    rig.pivot(node,A,axis,angle);
   });
+  if(wing&&outer)wingCarrier=leaf;
   const indices=[];
   for(let k=0;k<ix.length;k+=3){const tri=ix.slice(k,k+3),i=Math.min(...tri.map(n=>Math.floor(n/stride))),j=Math.min(...tri.map(n=>n%stride));
    const [u,v]=wing?[j,i]:[i,j];if(u>=a&&u<b&&v>=Math.min(edge,hinge)&&v<Math.max(edge,hinge))indices.push(...tri);
@@ -37,7 +47,13 @@ function wellLeaves(layers,src,ix,stride,u0,u1,v0,v1,at,mat,side,nose,wing){
   for(const u of [.14,.38,.62,.86])line(leaf,bayBeam,.013,seq(9,v=>point(u,.045+.91*v,.041)),6);
   for(const v of [.07,.91])line(leaf,bayBeam,.012,seq(N,u=>point(u,v,.04)),6);
   for(const u of [.19,.81])line(leaf,metal,.028,[point(u-.048,0,.018),point(u+.048,0,.018)],10);
-  if(transfer)line(leaf,jointMat,.009,seq(N,u=>point(u,1,-.004)),6);
+  if(transfer){
+   line(leaf,jointMat,.009,seq(N,u=>point(u,1,-.004)),6);
+   // Separate the broad curved leaf visually into two service panels; both
+   // remain on the same approximate hinge and actuator.
+   line(leaf,jointMat,.014,seq(M,v=>point(.5,v,-.005)),6);
+   line(leaf,bayBeam,.018,seq(M,v=>point(.5,v,.046)),6);
+  }
   if(nose&&!aft)rig.gearParts[side<0?'noseLeft':'noseRight']={leaf,point};
  }
 }
