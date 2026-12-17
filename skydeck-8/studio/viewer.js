@@ -190,17 +190,21 @@ canvas.oncontextmenu=e=>e.preventDefault();
 function pairState(){
  const [a,b]=drag.values();return {x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,gap:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))};
 }
-// Sample both touches together. Lock the dominant gesture until release so
-// that uneven finger motion cannot add accidental pan to a pinch (or vice versa).
+// Require one gesture to lead clearly; use total intent since the second
+// finger arrived. A zoom never pans, even if the user's fingers are asymmetric.
 function applyPair(){
  gestureFrame=0;if(!pair||drag.size!==2)return;
- const now=pairState(),prev=pair.last,dx=now.x-prev.x,dy=now.y-prev.y;
+ const now=pairState(),prev=pair.last;
  if(!pair.kind){
-  const travel=Math.hypot(dx,dy),spread=Math.abs(now.gap-prev.gap)/2;
-  if(Math.max(travel,spread)<6)return;
-  pair.kind=spread>travel?'zoom':'pan';
+  const travel=Math.hypot(now.x-pair.origin.x,now.y-pair.origin.y);
+  const spread=Math.abs(now.gap-pair.origin.gap);
+  if(Math.max(travel,spread)<12)return;
+  if(spread>travel*1.55){pair.kind='zoom';pair.last=now;return}
+  if(travel>spread*1.55){pair.kind='pan';pair.last=now;return}
+  return;
  }
- if(pair.kind==='zoom')dolly(now.gap/prev.gap);else pan(dx,dy);
+ if(pair.kind==='zoom')dolly(now.gap/prev.gap);
+ else pan(now.x-prev.x,now.y-prev.y);
  pair.last=now;invalidate();
 }
 canvas.onpointerdown=e=>{
@@ -208,7 +212,7 @@ canvas.onpointerdown=e=>{
  document.activeElement?.blur?.();stopSpin();flight=null;
  if(!drag.size){moved=0;ignoreRemaining=false}
  canvas.setPointerCapture(e.pointerId);drag.set(e.pointerId,[e.clientX,e.clientY]);
- if(drag.size===2){pair={last:pairState(),kind:null};moved=10}
+ if(drag.size===2){const origin=pairState();pair={origin,last:origin,kind:null};moved=10}
 };
 function pan(dx,dy){let k=(camera===ortho?ortho.top:dist*Math.tan(cam.fov*rad*.5))*2/innerHeight;const q=aircraft.quaternion.clone().invert().multiply(camera.quaternion);target.add(V(-dx*k,dy*k,0).applyQuaternion(q))}
 function dolly(f){zoom=Math.max(.18,Math.min(zoom*f,mode<=3?35:10));invalidate()}
