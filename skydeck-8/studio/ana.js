@@ -22,6 +22,10 @@ function anaBody(h,{cx,center,rect,poly,text}){
  cx.beginPath();cx.moveTo(25,5.08);cx.bezierCurveTo(43,5.39,56,6.14,70.1,7.71);cx.lineTo(70.1,6.88);cx.bezierCurveTo(56,5.39,44,4.99,25,5.08);cx.fillStyle=anaSky;cx.fill();
  center(12.48,7.35,()=>anaMark(cx,4.46,1.04,'#112d84',true));
  text('BOEING 747-8',57.6,4.78,2.45,.228,'#253752','italic bold 120px Arial');
+ // Hinomaru, just forward of the aft cabin door on each side.
+ const flagZ=ports[ports.length-1]-1.06,flagY=5.43;
+ rect(flagZ-.27,flagY-.18,.54,.36,'#fff');
+ cx.beginPath();cx.arc(flagZ,flagY,.108,0,tau);cx.fillStyle='#bc002d';cx.fill();
  for(const z of ports.slice(1)){
   cx.strokeStyle='#f6faff';cx.lineWidth=.026;cx.beginPath();cx.roundRect(z-.58,5.02,1.16,1.89,.125);cx.stroke();
  }
