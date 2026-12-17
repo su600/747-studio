@@ -14,6 +14,8 @@ function addEngines(K) {
   const spiralMat = mat(0xf1f0e9, 0.42, 0.08, { side: THREE.DoubleSide });
   const exhaust = mat(0x777b79, 0.43, 0.78, { side: THREE.DoubleSide });
   const exhaustDark = mat(0x303536, 0.62, 0.48, { side: THREE.DoubleSide });
+  const plugMat = mat(0x514942, 0.52, 0.73, {side: THREE.DoubleSide});
+  const hotLip = mat(0xa4947d, 0.39, 0.75, {side: THREE.DoubleSide});
   const voidMat = mat(0x07090a, 0.95, 0.0, { side: THREE.DoubleSide });
   const seamMat = mat(0x9ca2a2, 0.82, 0.12, { side: THREE.DoubleSide });
   const fastenerMat = mat(0x777f80, 0.7, 0.35, { side: THREE.DoubleSide });
@@ -69,7 +71,7 @@ function addEngines(K) {
   }
   const body = [
     [0.30, 1.645], [0.48, 1.692], [0.85, 1.733], [1.50, 1.749],
-    [2.35, 1.733], [3.15, 1.686], [3.70, 1.630], [4.04, 1.565]
+    [2.35, 1.733], [3.15, 1.711], [3.75, 1.676], [4.50, 1.605]
   ];
   const lip = [
     [0.000, 1.480], [0.025, 1.540], [0.090, 1.595], [0.180, 1.628], [0.300, 1.645]
@@ -112,7 +114,9 @@ function addEngines(K) {
   const bodyRadius = z => interpolate(body, z, 1);
   function wave(a, teeth) {
     const f = ((a / TAU * teeth) % 1 + 1) % 1;
-    return 1 - Math.abs(2*f - 1);
+    // Rounded valley and small tip fillet rather than a triangular saw cut.
+    const t = 1 - Math.abs(2*f - 1);
+    return t < 0.32 ? t*t/(0.64*0.805) : t > 0.93 ? 1 - (1-t)**2/(0.14*0.805) : (t-0.16)/0.805;
   }
 
   // Decals are transparent curved patches, rather than floating flat rectangles.
@@ -211,22 +215,22 @@ function addEngines(K) {
     if (animated) {
       // The parting line is also the forward edge of the translating cowl.
       ring(paint, 0.30, 2.35, z => bodyRadius(z), 28, 96);
-      ring(paint, 2.35, 4.04, z => bodyRadius(z), 24, 96, sleeve);
+      ring(paint, 2.35, 4.50, z => bodyRadius(z), 24, 96, sleeve);
       // Close the exposed edges without covering the cascade during travel.
       const fixedEdge = builder(), slidingEdge = builder(sleeve);
       fixedEdge.patch(1, 96, (u, v) => pt(1.570 + (bodyRadius(2.35)-1.570)*u, TAU*v, 2.344));
       slidingEdge.patch(1, 96, (u, v) => pt(1.630 + (bodyRadius(2.35)-1.630)*u, TAU*v, 2.35));
       fixedEdge.mesh(paint); slidingEdge.mesh(metal);
     } else {
-      ring(paint, 0.30, 4.04, z => bodyRadius(z), 48, 96);
+      ring(paint, 0.30, 4.50, z => bodyRadius(z), 48, 96);
     }
 
     // Acoustic inlet liner, graded from light lip to shadow at the fan face.
     ring(inlet, 0.245, 0.69, z => 1.337 + 0.028*Math.sin((z-0.245)/0.445*Math.PI/2), 8, 96);
-    ring(inletDark, 0.69, 1.70, z => 1.365 - 0.080*(z-0.69), 14, 96);
+    ring(inletDark, 0.69, 1.70, z => 1.365 - 0.028*(z-0.69), 14, 96);
     // Shadowed fan-frame face: no daylight should show through the blade gaps.
     const fanBack = builder();
-    fanBack.patch(8, 96, (u, v) => pt(0.28 + 1.015*u, TAU*v, 1.68));
+    fanBack.patch(8, 96, (u, v) => pt(0.28 + 1.058*u, TAU*v, 1.68));
     fanBack.mesh(inletDark);
     // Fine liner joints, mostly visible from the front.
     const linerLines = builder();
@@ -234,28 +238,25 @@ function addEngines(K) {
       const ang = TAU*k/24;
       linerLines.patch(10, 1, (u, v) => {
         const z = 0.72 + u*0.82, a = ang + (v-0.5)*0.0045;
-        return pt(1.365 - 0.080*(z-0.69) - 0.002, a, z);
+        return pt(1.365 - 0.028*(z-0.69) - 0.002, a, z);
       });
     }
     linerLines.mesh(exhaust);
 
-    // Fan cowl trailing edge: twelve individually pointed, swept chevrons.
-    const chevrons = builder(sleeve);
-    chevrons.patch(12, 144, (u, v) => {
-      const a = TAU*v, tooth = wave(a, 12);
-      const z = 4.04 + u*(0.20 + 0.53*tooth);
-      const r = 1.565 - u*(0.055 + 0.085*tooth);
-      return pt(r, a, z);
-    });
-    chevrons.mesh(paint);
-    // Visible thin inner edge behind the white serrations.
-    const chevronInner = builder(sleeve);
-    chevronInner.patch(5, 144, (u, v) => {
-      const a = TAU*v, t = wave(a, 12);
-      return pt(1.515 - u*(0.045 + 0.085*t), a, 4.02 + u*(0.20 + 0.53*t));
-    });
-    chevronInner.mesh(exhaust);
-    ring(exhaustDark, 3.54, 4.25, z => 1.49 - 0.095*(z-3.54), 8, 72, sleeve);
+    // N6067E photos 584168 / 628246: fit the visible pitch and radiused
+    // scallops. The dorsal sector is relieved for the fixed strut.
+    const fanEdge = (u,v,inside) => {
+      const a = TAU*v, t = wave(a,18);
+      const relief = Math.max(0, Math.min(1,(Math.sin(a)-0.91)/0.06));
+      const dz = u*((0.46+0.32*t)*(1-relief)+0.12*relief);
+      return pt(1.605-0.12*dz-0.035*u*t*(1-relief)-inside*(0.085-0.073*u),a,4.50+dz);
+    };
+    const chevrons = builder(sleeve), lining = builder(sleeve);
+    chevrons.patch(6,432,(u,v)=>fanEdge(u,v,0));
+    chevrons.patch(1,432,(u,v)=>fanEdge(1,v,u));
+    lining.patch(5,432,(u,v)=>fanEdge(u,v,1));
+    chevrons.mesh(paint); lining.mesh(exhaustDark);
+    ring(exhaustDark, 3.54, 4.50, z => 1.405+0.115*(z-3.54)/0.96, 8, 96, sleeve);
 
     if (animated) {
       // The fixed cascade is hidden beneath the closed cowl. Intersecting
@@ -274,7 +275,7 @@ function addEngines(K) {
       }
       cascade.mesh(exhaust);
       // Inner bypass wall either side of the openings.
-      ring(inletDark, 1.70, 2.35, z => 1.284 + 0.121*(z-1.70)/0.65, 8, 72);
+      ring(inletDark, 1.70, 2.35, z => 1.33672 + 0.06828*(z-1.70)/0.65, 8, 72);
       ring(exhaustDark, 3.15, 4.25, () => 1.405, 12, 72);
 
       // Eight hinged blocker doors park against the inner wall and swing into
@@ -302,7 +303,8 @@ function addEngines(K) {
     const blades = builder(fan), bladeHighlights = builder(fan);
     for (let k = 0; k < 18; k++) {
       function bladePoint(s, chord) {
-        const r = 0.315 + 0.985*s;
+        // GE Aerospace GEnx-2B67B: 104.7 in fan, not the nacelle OD.
+        const r = 0.315 + (104.7*0.0254/2 - 0.315)*s;
         const sweep = 0.12*s + 0.20*s*s;
         const width = 0.205 + 0.105*Math.sin(Math.PI*s*0.9);
         const a = TAU*k/18 + sweep + (chord-0.5)*width;
@@ -338,31 +340,37 @@ function addEngines(K) {
     });
     spiral.mesh(spiralMat);
 
-    // Hot core, annular bypass exit, serrated secondary nozzle and pointed exhaust plug.
-    // GEnx-2B proportions: a slim core cowl leaves a broad open bypass annulus,
-    // and the primary nozzle stays clearly open around a slender plug.
-    const coreR = z => {
-      const t = (z-3.40)/1.84;
-      return 0.84 - 0.18*t + 0.03*Math.sin(Math.PI*t);
+    // Installed lengths estimated from Boeing D6-58326-3 §2.2.2 side view,
+    // not GE's bare engine length. Separate cold cowl, hot nozzle and plug.
+    const core = [[3.12,0.91],[4.10,0.995],[4.88,0.975],[5.40,0.92],[5.76,0.85]];
+    const coreR = z => interpolate(core,z,1);
+    ring(exhaust,3.12,5.76,coreR,30,96);
+    for (const z0 of [4.88,5.48,5.71])
+      ring(exhaustDark,z0,z0+0.019,z=>coreR(z)+0.003,1,96);
+    const recess = builder();
+    recess.patch(1,96,(u,v)=>pt(0.91+0.50*u,TAU*v,3.12));
+    recess.patch(1,96,(u,v)=>pt(0.51+0.32*u,TAU*v,5.02));
+    ring(exhaustDark,5.02,5.76,()=>0.83,6,96);
+    // Smaller, soft lobes on the hot nozzle; both skins meet at the rim.
+    const nozzleLip = builder(), bore = builder();
+    const hotEdge = (u,v,d) => {
+      const a=TAU*v, t=0.5-0.5*Math.cos(10*a);
+      return pt(0.85-u*(0.045+0.065*t)-0.02*d,a,5.76+u*(0.14+0.21*t));
     };
-    ring(exhaust, 3.40, 5.24, coreR, 18, 72);
-    // Deep, unlit duct floors make both exits read as real openings.
-    const fanDuctFloor = builder(), coreDuctFloor = builder();
-    fanDuctFloor.patch(2, 96, (u, v) => pt(coreR(3.40) - 0.02 + (1.50 - coreR(3.40) + 0.02)*u, TAU*v, 3.36));
-    coreDuctFloor.patch(2, 96, (u, v) => pt(0.40 + 0.27*u, TAU*v, 4.62));
-    fanDuctFloor.mesh(voidMat); coreDuctFloor.mesh(voidMat);
-    // Inner core-nozzle wall, dark heat-stained, just inside the exit lip.
-    ring(exhaustDark, 4.62, 5.24, z => coreR(z) - 0.022, 8, 72);
-    const coreTeeth = builder();
-    coreTeeth.patch(9, 144, (u, v) => {
-      const a = TAU*v, tooth = wave(a + Math.PI/12, 12);
-      return pt(0.66 - u*(0.025 + 0.060*tooth), a, 5.24 + u*(0.12 + 0.30*tooth));
-    });
-    coreTeeth.mesh(exhaust);
-    const plug = [[4.60,0.420],[5.00,0.425],[5.40,0.385],[5.80,0.300],[6.15,0.185],[6.52,0.008]];
-    ring(exhaust, 4.60, 6.52, z => interpolate(plug, z, 1), 24, 72);
-    // Narrow heat-darkened seams at the rear core.
-    ring(exhaustDark, 5.065, 5.079, z => coreR(z) + 0.002, 1, 96);
+    nozzleLip.patch(5,240,(u,v)=>hotEdge(u,v,0));
+    nozzleLip.patch(1,240,(u,v)=>hotEdge(1,v,u));
+    bore.patch(5,240,(u,v)=>hotEdge(u,v,1));
+    nozzleLip.mesh(hotLip); bore.mesh(exhaustDark);
+    // The heat-tinted cone ends in a small tubular outlet (photo 628246).
+    const plug = [[5.02,0.51],[5.70,0.535],[6.03,0.518],[6.30,0.46],[7.36,0.091]];
+    ring(plugMat,5.02,7.36,z=>interpolate(plug,z,1),32,96);
+    ring(exhaust,7.36,7.48,()=>0.091,2,48);
+    ring(exhaustDark,7.18,7.48,()=>0.073,2,48);
+    const tip = builder();
+    tip.patch(1,48,(u,v)=>pt(0.073+0.018*u,TAU*v,7.48));
+    tip.mesh(hotLip);
+    recess.patch(1,48,(u,v)=>pt(0.073*u,TAU*v,7.18));
+    recess.mesh(voidMat);
 
     // The swept wing is not at the same z or height at both engines. Fit the
     // strut and its broad root to the actual local lower airfoil, not a flat y.
@@ -370,12 +378,12 @@ function addEngines(K) {
     // fairing on the fan cowl, a full-depth box under the wing, and an aft
     // heat-shield fairing that drops to the core and runs past the nozzle.
     const section = wingSection(X), le = section[0]-Z, chord = section[1]-section[0];
-    const end = le + 0.30;
+    const end = 4.18;
     const web = [
       // z, bottom, (unused top), half-width; crown follows the local wing
       [0.82, 1.69, 1.71, 0.030], [1.30, 1.71, 1.89, 0.30],
       [2.00, 1.74, 1.99, 0.46], [3.00, 1.76, 2.05, 0.52],
-      [le-0.55, 1.76, 2.08, 0.53], [end, 1.76, 2.20, 0.53]
+      [3.80, 1.76, 2.08, 0.53], [end, 1.73, 2.20, 0.54]
     ];
     // Superelliptic sections give the flat side walls and rounded corners of
     // the real strut instead of a thin elliptical blade.
@@ -409,11 +417,9 @@ function addEngines(K) {
     // Aft strut box and heat shield. Its floor stays above the deployed
     // reverser sleeve, then drops onto the core and sweeps up to a tail cone.
     const tail = le + Math.min(3.4, 0.38*chord);
-    const aftWidth = [[3.80, 0.53], [4.90, 0.62], [6.20, 0.56], [tail-1.2, 0.34], [tail, 0.05]];
-    const floor = z => {
-      if (z < 4.95) return Math.max(1.06, bodyRadius(Math.max(0.3, z-0.80)) + 0.035);
-      return profile([[4.95, 1.60], [5.25, 1.04], [5.55, 0.88], [6.70, 0.88], [7.50, 1.12], [tail, 1.50]], z, 1);
-    };
+    const aftWidth = [[3.80,0.53],[4.90,0.57],[le,0.60],[6.35,0.50],[7.25,0.38],[tail,0.025]];
+    const floor = z => profile([[3.80,1.76],[4.50,1.71],[5.30,1.64],[5.49,1.59],
+      [5.83,1.25],[6.15,0.82],[6.55,0.76],[7.42,0.82],[tail,1.36]], z, 1);
     const aft = builder(), shield = builder();
     const aftPoint = (z, a, lower) => {
       const [cx, sy] = slab(a, 3.6), x = X + profile(aftWidth, z, 1)*cx;
@@ -427,7 +433,7 @@ function addEngines(K) {
     aft.mesh(pylonMat);
     // Darker titanium heat shield on the floor over the hot core exhaust.
     shield.patch(48, 18, (u, v) => {
-      const z = 5.02 + (Math.min(tail-0.5, 7.7)-5.02)*u;
+      const z = 5.52 + (Math.min(tail-0.25, 7.95)-5.52)*u;
       // A constant-height band reads as the real titanium shield edge.
       const p = aftPoint(z, Math.PI*(0.96 + 1.08*v), 0.15);
       return [X + (p[0]-X)*1.012 , p[1]-0.006, p[2]];
@@ -476,9 +482,20 @@ function addEngines(K) {
     saddle.mesh(pylonMat);
     // Sliding dorsal track: close the daylight gap over the translating cowl.
     // Its crown stays below the fixed web over the 0.80 m reverser stroke.
+    // Fixed bifurcation between the two halves of the reverser. Its narrow
+    // neck passes through the dorsal relief; the foot wraps the core cowl.
+    const bifurcation = builder();
+    bifurcation.patch(48,32,(u,v)=>{
+      const z=3.82+2.23*u, [cx,sy]=slab(TAU*v,3.4);
+      const w=profile([[3.82,0.12],[4.95,0.24],[5.62,0.32],[6.05,0.19]],z,1);
+      const dx=w*cx, r=z<=5.76?coreR(z):0.85-(z-5.76)*0.30;
+      const lo=Math.sqrt(r*r-dx*dx)-0.018;
+      return [X+dx,Y+lo+(floor(z)+0.055-lo)*(sy+1)/2,Z+z];
+    });
+    bifurcation.mesh(exhaust);
     const track = builder(sleeve);
     track.patch(52, 28, (u,v) => {
-      const z=2.35+1.69*u, x=(v-.5)*.51;
+      const z=2.35+2.15*u, x=(v-.5)*.51;
       const lower=Math.sqrt(bodyRadius(z)**2-x*x)-.005;
       const crown=Math.min(1.737,profile(web,z+.8,1)-.018);
       const blend=1-Math.pow(Math.abs(2*v-1),4);

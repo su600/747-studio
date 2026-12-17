@@ -55,6 +55,8 @@ SKYDECK  /  PHOTO STUDIO    ·    BOEING 747-8I & 747-8F
   收轮后机腹、窄进气口和面板分布参考 D-ABYO：https://image.airport-data.com/aircraft/001948039.jpg
   后整流罩参考 D-ABYF：https://image.airport-data.com/aircraft/001956859.jpg
   翼根、支柱与机腹参考 D-ABYC（放轮）：https://image.airport-data.com/aircraft/001962004.jpg
+  GEnx-2B67B 风扇直径 104.7 英寸（GE Aerospace https://www.geaerospace.com/commercial/aircraft-engines/genx）。裸机长度不含完整装机整流罩，不用作进气唇到尾锥尺寸。
+  装机侧影参照 D6-58326-3 §2.2.2 和 584168；628246 为打开状态，只用于参考尾缘圆角、喷口与尾管。外涵 18 周期、内涵 10 周期及轴向尺寸为照片和总体图拟合，不是原厂逐齿数据。吊挂只展示外部整流结构，不含内部连接件。
   GEnx 发动机吊挂参考 N6067E 实拍（Airport-Data 628232、628246、584168）：加宽为平侧壁吊挂，增加落到核心机上方的后部箱形结构、钛合金色隔热板和翼下后整流罩。尺寸为照片视觉拟合，不是 OEM 吊挂图。
   内侧翼面前缘高度按 D6-58326-3 Rev E §5.4.3 翼下加油接口高度（距地 4.65–4.83 m，展向 14.20 m）上调约 0.10–0.15 m；翼尖高度仍在 §2.3.2 M 尺寸 6.51–6.80 m 范围内。
   美国空军 2023-03-10 公开的蓝白概念方案，使用蓝色发动机。仅为 747-8I 客机表面的概念涂装，不代表交付状态；徽章示意，未改造专机结构或内部。
