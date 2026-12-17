@@ -14,6 +14,7 @@ function addEngines(K) {
   const spiralMat = mat(0xf1f0e9, 0.42, 0.08, { side: THREE.DoubleSide });
   const exhaust = mat(0x777b79, 0.43, 0.78, { side: THREE.DoubleSide });
   const exhaustDark = mat(0x303536, 0.62, 0.48, { side: THREE.DoubleSide });
+  const voidMat = mat(0x07090a, 0.95, 0.0, { side: THREE.DoubleSide });
   const seamMat = mat(0x9ca2a2, 0.82, 0.12, { side: THREE.DoubleSide });
   const fastenerMat = mat(0x777f80, 0.7, 0.35, { side: THREE.DoubleSide });
   const pylonMat = mat(0xe4e5e0, 0.57, 0.13, { side: THREE.DoubleSide });
@@ -338,21 +339,30 @@ function addEngines(K) {
     spiral.mesh(spiralMat);
 
     // Hot core, annular bypass exit, serrated secondary nozzle and pointed exhaust plug.
-    ring(exhaust, 3.40, 5.24, z => {
+    // GEnx-2B proportions: a slim core cowl leaves a broad open bypass annulus,
+    // and the primary nozzle stays clearly open around a slender plug.
+    const coreR = z => {
       const t = (z-3.40)/1.84;
-      return 0.91 - 0.15*t + 0.035*Math.sin(Math.PI*t);
-    }, 18, 72);
-    ring(exhaustDark, 5.12, 5.65, z => 0.705 - 0.06*(z-5.12), 8, 72);
+      return 0.84 - 0.18*t + 0.03*Math.sin(Math.PI*t);
+    };
+    ring(exhaust, 3.40, 5.24, coreR, 18, 72);
+    // Deep, unlit duct floors make both exits read as real openings.
+    const fanDuctFloor = builder(), coreDuctFloor = builder();
+    fanDuctFloor.patch(2, 96, (u, v) => pt(coreR(3.40) - 0.02 + (1.50 - coreR(3.40) + 0.02)*u, TAU*v, 3.36));
+    coreDuctFloor.patch(2, 96, (u, v) => pt(0.40 + 0.27*u, TAU*v, 4.62));
+    fanDuctFloor.mesh(voidMat); coreDuctFloor.mesh(voidMat);
+    // Inner core-nozzle wall, dark heat-stained, just inside the exit lip.
+    ring(exhaustDark, 4.62, 5.24, z => coreR(z) - 0.022, 8, 72);
     const coreTeeth = builder();
     coreTeeth.patch(9, 144, (u, v) => {
       const a = TAU*v, tooth = wave(a + Math.PI/12, 12);
-      return pt(0.76 - u*(0.035 + 0.080*tooth), a, 5.24 + u*(0.15 + 0.35*tooth));
+      return pt(0.66 - u*(0.025 + 0.060*tooth), a, 5.24 + u*(0.12 + 0.30*tooth));
     });
     coreTeeth.mesh(exhaust);
-    const plug = [[4.84,0.565],[5.16,0.570],[5.55,0.515],[5.90,0.395],[6.22,0.235],[6.52,0.008]];
-    ring(exhaust, 4.84, 6.52, z => interpolate(plug, z, 1), 24, 72);
+    const plug = [[4.60,0.420],[5.00,0.425],[5.40,0.385],[5.80,0.300],[6.15,0.185],[6.52,0.008]];
+    ring(exhaust, 4.60, 6.52, z => interpolate(plug, z, 1), 24, 72);
     // Narrow heat-darkened seams at the rear core.
-    ring(exhaustDark, 5.065, 5.079, z => 0.91 - 0.15*((z-3.40)/1.84) + 0.035*Math.sin(Math.PI*(z-3.40)/1.84) + 0.002, 1, 96);
+    ring(exhaustDark, 5.065, 5.079, z => coreR(z) + 0.002, 1, 96);
 
     // The swept wing is not at the same z or height at both engines. Fit the
     // strut and its broad root to the actual local lower airfoil, not a flat y.
@@ -402,7 +412,7 @@ function addEngines(K) {
     const aftWidth = [[3.80, 0.53], [4.90, 0.62], [6.20, 0.56], [tail-1.2, 0.34], [tail, 0.05]];
     const floor = z => {
       if (z < 4.95) return Math.max(1.06, bodyRadius(Math.max(0.3, z-0.80)) + 0.035);
-      return profile([[4.95, 1.60], [5.25, 1.10], [5.55, 0.98], [6.70, 0.98], [7.50, 1.18], [tail, 1.50]], z, 1);
+      return profile([[4.95, 1.60], [5.25, 1.04], [5.55, 0.88], [6.70, 0.88], [7.50, 1.12], [tail, 1.50]], z, 1);
     };
     const aft = builder(), shield = builder();
     const aftPoint = (z, a, lower) => {
