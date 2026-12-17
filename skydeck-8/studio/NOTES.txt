@@ -1,0 +1,62 @@
+SKYDECK  /  PHOTO STUDIO    ·    BOEING 747-8I & 747-8F
+
+摄影棚终版
+  右上角选择涂装；右下角选择日出、上午、正午、金色日落或蓝调时刻。时段改变主光位置、光色、环境反射、雾色与投影；不是按地理位置推算的太阳轨迹。场景与效果面板可开关四条航迹云，跑道场景自动禁用，离开跑道恢复此前选择。尾迹最长 420 m，远景最小缩放为 0.18。拍照输出 PNG，不包括界面。航迹云是摄影特效，不根据温度和湿度自动判定。
+  汉莎百年 D-ABYN 参考 2026 年 3 月 4 日汉莎官方照片，图形为近似重绘：https://newsroom.lufthansagroup.com/en/queen-of-the-skies-now-also-features-xxl-crane-for-100th-founding-anniversary/
+  顺丰红黑白配色参照 747-400F B-2422 实机照片（https://airport-data.com/aircraft/photo/001913284），为自绘的 747-8F 概念涂装，不代表顺丰在役型号。货机单独构造短上层、机鼻货门分界、左后主货门和无客窗主舱。货舱门按钮联动侧货门及下货舱门，机鼻只做外形。切换客货型号时重新生成机体，可能需等待数秒。
+  摄影棚不模拟航班、机场运行或起降。保留此前的部件动作供摆拍。
+独立外观研究模型 · 第一阶段
+
+运行
+  直接用启用 WebGL 的桌面浏览器打开项目根目录的 index.html 即可，无需网络。
+  开发版也可以直接打开 skydeck-8/studio/index.html。修改代码后运行 python3 skydeck-8/studio/pack.py 即可重新打包。
+  鼠标左键旋转、右键平移、滚轮缩放、双击实物定中心、H 净屏、Esc 恢复。
+  机头正面、机鼻侧影及俯视采用正交投影，便于与图纸比较。
+  底栏只保留全景、正前、正侧、俯视、后视，对应数字键 1–5。各视角都可以自由拖动，点击全景还原。
+  按 B 循环腹部近景、正下方、翼根、后整流罩、轮舱、仰拍、进气口。G 动态收放起落架；导出保留当前姿态。N 先看机头正面，再循环侧影、俯视、风挡斜视。
+  M 或右上“动作”打开独立面板。◎ 聚焦部件；主舱门按编号控制左右一对，另有上层和货舱门。风扇、襟翼、扰流板为连续滑杆。点击依次演示可自动切换焦点；暂停可冻结中间姿态。复位回到停机状态。
+  场景菜单含影棚、机场跑道、云海、海洋、山脉、草原河流。空中场景自动收轮，跑道自动放轮，可手动覆盖。均为离线布景，飞机不沿航线移动。支持 #actions、#scenes、#front 页面锚点。
+  从“资料”导出的 GLB 是当前涂装的静态模型，不含灯光、影棚地面与模拟器。可在 Blender 及 glTF 阅读器内查看。使用环境光或 HDRI 能看清金属件。高面数及大纹理适合具备独立显卡的桌面设备。
+  验证导出：python3 skydeck-8/studio/validate.py B-2485.glb （桌面 8192 像素纹理版）。
+
+比例与实物依据
+  Boeing Commercial Airplanes, 747-8 Airplane Characteristics for Airport Planning,
+  D6-58326-3, Rev E, January 2026. 客机版本，不是 747-8F。参考 2.2.2 总体图、2.3.2 净空、2.5 客舱横截面、2.7.1 舱门位置。
+  https://www.boeing.com/content/dam/boeing/v2/airports/acaps/747-8_Rev_E.pdf
+  机鼻额外依据 Boeing Airport Planning 747-8 Passenger 三视图（7478p3vue.dwg）侧面及俯视的包络线。来源：https://www.boeing.com/commercial/airports/3-view
+  https://www.boeing.com/content/dam/boeing/v2/airports/dwgs/7478p.zip
+  按全长 76.25 m 统一比例，以机鼻最前点为纵向零点、上层舱顶为高度基准。机鼻顶线与半宽按图测量并插值放样，底线后段逐渐过渡到现有模型；原图雷达罩站位 1.1365 m，本版参照正面照片按视觉比例前移到 1.018 m 并将圆心抬高至约 5.61 m。前 4.12 m 内上缘有最高约 0.18 m 的渐变修形；窗带以上加宽肩部。修形值并非波音标注尺寸。validate.py 的两组角度为侧面轮廓在 1.50–4.05 m 及 4.21–5.07 m 区间的割线相对机身纵轴的倾角，不是玻璃安装角。DWG 仅作对照，未随附原图。
+  坐标单位为米，地面 Y=0，机鼻 Z=0，Z 正向指向尾部，X 正向指向右舷。
+  目标：全长 76.25、翼展 68.40、最大机身宽度 6.50（不含翼身整流罩）、平尾翼展 22.00。
+  参考高度范围 18.97–19.51；选用 19.24。外形高度不代表所有载重或姿态。
+  内/外发动机横向位置 ±11.93/±21.18，唇口纵向站位 27.25/35.86；前轮站位 7.74。
+  主轮按 §7.2 接地布置图：翼主轮站位 35.86，机身主轮站位 38.93；前后错开 3.07；轮组横向中心距分别取 11.00 和 3.84（与 §2.2.2 总图公制标注差 0.01），同车架两轴间距 1.44、同轴双轮中心距 1.19。
+  机翼：Chris Collisson (Boeing)《Re-inventing the Legend: The Development of the 747-8》图 14–16，https://icas.org/icas_archive/ICAS2008/PAPERS/073.PDF 。内侧主片与后片形成双缝，外侧为单缝；每侧六块扰流板。板件分段位置、间隙、行程与导轨为展示拟合，不是原厂尺寸。
+  数量交叉参考 https://www.airliners.net/forum/viewtopic.php?t=767387 ；轮架收起方向参照 Lufthansa Technical Training ATA 32 通用教材 747 主轮示例 https://pdfcoffee.com/ata-32-unlocked-pdf-free.html 。这些资料不提供 -8I 专用整套门轴坐标和时序。
+  node skydeck-8/studio/check-motion.cjs 检查动态装配、分片数量、门盖中间姿态、复位与可逆性。
+  机腹采用独立横截面与纵向渐变，轮舱开口为带内衬的静态凹腔。整流罩周线、小型进气口、盖板与舱门轮廓参考照片近似，不是维修图等比例转录。
+  五对主舱客门的中心纵向参考站位 9.50、22.90、34.70、46.30、60.80。
+  见 §2.7.1–2.7.3：主舱门体 1.19 × 1.93 m，净开口 1.07 × 1.93 m。采用 §2.3.2 各门槛离地高度范围内的统一水平姿态，门槛 5.005 m，门上玻璃与主舱窗带中心 5.970 m。
+  主舱窗带、上层出口及风挡轮廓按照片估计，非原厂细部尺寸。客舱窗位的封堵和开通因机号及改舱方案而异；三套机身共享近似排布。
+  可用 Node 运行 node skydeck-8/studio/check-body.cjs 检查几何，包括十扇主客门观察窗、上下层舷窗中心、六片风挡上缘和机腹中心线。
+  node skydeck-8/studio/check-keel.cjs 检查机腹横截面、五处轮舱凹腔及闭合状态、轮组落点和轮胎接地。机腹单独使用 4096 × 2048 展开纹理。
+
+照片与涂装依据（照片和原厂图纸仅用于目视参照，不打包分发）
+  国航 B-2485，micka2b，2024-02-14 EDDF： https://www.airport-data.com/aircraft/B-2485.html  ·  https://image.airport-data.com/aircraft/001812339.jpg
+  汉莎 D-ABYA，ClaytonEddy，2026-06-29 KSFO：https://www.airport-data.com/aircraft/D-ABYA.html  ·  https://image.airport-data.com/aircraft/001941462.jpg
+  风挡正面参考 D-ABYH：https://image.airport-data.com/aircraft/001963945.jpg
+  风挡与客门侧面参考 D-ABYC：https://image.airport-data.com/aircraft/001940573.jpg
+  客门与舷窗参考 D-ABYA：https://image.airport-data.com/aircraft/001941461.jpg
+  机腹参考 D-ABYA（收轮）：https://image.airport-data.com/aircraft/001937985.jpg
+  收轮后机腹、窄进气口和面板分布参考 D-ABYO：https://image.airport-data.com/aircraft/001948039.jpg
+  后整流罩参考 D-ABYF：https://image.airport-data.com/aircraft/001956859.jpg
+  翼根、支柱与机腹参考 D-ABYC（放轮）：https://image.airport-data.com/aircraft/001962004.jpg
+  美国空军 2023-03-10 公开的蓝白概念方案，使用蓝色发动机。仅为 747-8I 客机表面的概念涂装，不代表交付状态；徽章示意，未改造专机结构或内部。
+  https://www.af.mil/News/Article-Display/Article/3326103/new-paint-design-for-next-air-force-one/
+  航司标志：国航 https://www.logo.wine/a/logo/Air_China/Air_China-Logo.wine.svg ；汉莎 https://commons.wikimedia.org/wiki/File:Lufthansa_Logo_2018.svg 。标志分拆、栅格化、改色后用于识别涂装。航空公司名称、标志及商标归各自权利人所有，不表示授权、赞助或认可。发布或商用前请另行核实权利。
+  Three.js 与 GLTFExporter 来自 three@0.160.0，MIT 许可见 LICENSE-three.txt。GLTFExporter 以非模块形式加载，仅处理本模型的非压缩贴图。
+
+使用边界
+  这是根据公开资料自行放样的外观模型，不是波音 CAD、扫描模型或认证工程数据。原厂总体图不足以还原全部曲面。
+  机鼻、风挡与翼身过渡、翼型、轮舱和各类小型机构按可见轮廓近似。驾驶舱及客舱玻璃为封闭表面。舱门开口有围框和浅内衬，不含完整内舱。轮组按近似轴线旋转并附加少量位移，在完全收起时隐藏；轮井大门与支柱小门按不同相位绕铰链运动，翼面、反推套筒、阻流门、雨刷、风扇、客货舱门的轨迹和时长仅为可视演示，不含安全联锁、系统逻辑或碰撞求解。GLB 不保存运动轨道；动画仅在 HTML 中运行。
+  该阶段不包含驾驶舱内饰、客舱内饰、航电和飞行控制，不用于维修、工程或训练。

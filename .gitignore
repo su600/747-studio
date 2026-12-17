@@ -1,0 +1,13 @@
+# Local exports, work history, and reference material
+/archive/
+/dist/
+/resources/
+/screenshots/
+/tools/*.cjs
+*.glb
+*.zip
+*.log
+__pycache__/
+.DS_Store
+.env
+.env.*

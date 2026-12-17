@@ -1,0 +1,21 @@
+// Run from studio with `node check-motion.cjs`.
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const code=['geometry','underside','keel','mechanics','covers','body','wings','gear','engines'].map(n=>fs.readFileSync(__dirname+'/'+n+'.js','utf8')).join('\n');
+new Function('THREE','assert',code+`
+const root=group('test'),rig=createRig(root),layers={rig,open:group('Open wells',root),closed:group('Closed doors',root)},make=(name,fn)=>{let plane=group(name,root);sectionLayers.set(plane,layers);fn({plane,gear:plane,...rig,surfaceDoors:true,paint,metal,navy});batch(plane)};
+make('Gear',addGear);make('Fuselage',({plane})=>addBody(plane,{1:paint,'-1':paint},rig));make('Wing',addWings);make('Engine',addEngines);rig.finish();
+const groups=rig.channels.map(c=>c.node),match=re=>groups.filter(o=>re.test(o.name));
+for(const [re,count] of [[/-fan$/,4],[/-sleeve$/,4],[/Truck$/,4],[/^Wiper/,2],[/^doors /,10],[/^upper /,2],[/^cargo /,3],[/^Cover /,16],[/^spoiler-/,12],[/^flap-.*-aft$/,4],[/^flap-.*-main$/,8]])assert.equal(match(re).length,count,re.source);
+function pose(t){rig.pose({gear:t,flaps:t,spoilers:t,reverse:t,fan:t*1.8,wiper:t,doors:Array(5).fill(t),upper:t,cargo:t});root.updateMatrixWorld(true);
+ for(const o of groups){assert(o.matrix.elements.every(Number.isFinite));assert(o.children.length)}
+ for(const w of match(/^Wiper/))for(const o of w.children)assert(o.geometry.attributes.position.array.every(Number.isFinite));
+ return groups.map(o=>o.matrix.toArray().map(x=>Math.round(x*1e7)));}
+const start=pose(0),mid=pose(.5);for(const re of [/Truck$/,/^noseLeg/,/^flap-/,/^spoiler-/,/-sleeve$/ ,/-fan$/, /^(doors|upper|cargo) /]){
+ const selected=match(re);assert(selected.length);for(const o of selected){let i=groups.indexOf(o);assert.notDeepEqual(mid[i],start[i],o.name)}}
+for(const o of match(/^Cover (Nose|Wheel) bay/))assert(o.quaternion.angleTo(new T.Quaternion())>1.5);
+pose(.89);for(const o of match(/^Cover /))assert(o.quaternion.angleTo(new T.Quaternion())>.01);
+pose(1);for(const o of match(/^Cover /))assert(o.quaternion.angleTo(new T.Quaternion())<1e-6);
+for(const o of match(/Truck$|^noseLeg/))assert(!o.visible);for(const o of match(/-sleeve$/))assert(Math.abs(o.position.z-.8)<1e-6);
+assert.deepEqual(pose(.5),mid);assert.deepEqual(pose(0),start);for(const o of match(/Truck$|^noseLeg/))assert(o.visible);
+console.log('PASS:',groups.length,'moving assemblies, reversible poses, gear visibility, finite wipers, doors and engine travel');
+`)(require('../three.min.js'),assert);

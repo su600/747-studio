@@ -1,0 +1,43 @@
+// Hinged shells use the exact cut triangles, UVs and normals of the parent loft.
+// Unlike a second cap mesh these panels are present throughout the whole stroke.
+function wellLeaves(layers,src,ix,stride,u0,u1,v0,v1,at,mat,side,nose,wing){
+ const rig=layers.rig,transfer=!nose&&!wing&&u0===200;
+ const along=wing?[v0,v1]:[u0,u1], across=wing?[u0,u1]:[v0,v1];
+ const mid=Math.round((across[0]+across[1])/2);
+ const span=nose?[[81,94],[94,u1]]:[along];
+ for(const [a,b] of span)for(const outer of (nose?[true]:[true,false])){
+  const aft=nose&&a===94, hinge=across[+(wing===outer)],edge=nose?v1:mid;
+  const pos=(i,j)=>wing?at(j,i):at(i,j),A=pos(a,hinge),B=pos(b,hinge);
+  const axis=V(...B).sub(V(...A)).normalize().toArray();
+  const label=(nose?aft?'Nose bay':'Nose strut':wing?'Wing':transfer?'Wheel bay':'Body')+(side<0?' L':' R')+(outer?' outer':' inner');
+  const ease=(t,l,r)=>smooth((t-l)/(r-l));
+  const leaf=rig.moving('Cover '+label,(node,s)=>{
+   const t=s.gear;
+   const swing=transfer?ease(t,0,.16)*(1-ease(t,.78,1)):aft?ease(t,0,.15)*(1-ease(t,.76,.97)):1-ease(t,nose?.76:wing?.77:.8,nose?.96:1);
+   const angle=(transfer?(outer?2.58:1.55):nose?1.68:wing?1.72:1.69)*side*(outer?1:-1)*swing;
+   rig.pivot(node,A,axis,angle);
+  });
+  const indices=[];
+  for(let k=0;k<ix.length;k+=3){const tri=ix.slice(k,k+3),i=Math.min(...tri.map(n=>Math.floor(n/stride))),j=Math.min(...tri.map(n=>n%stride));
+   const [u,v]=wing?[j,i]:[i,j];if(u>=a&&u<b&&v>=Math.min(edge,hinge)&&v<Math.max(edge,hinge))indices.push(...tri);
+  }
+  if(!indices.length)throw Error('Empty cover: '+label);
+  copiedFaces(leaf,src,indices,mat,wing||nose?0:side);
+  const point=(u,v,d=0)=>{
+   const f=mix(a,b,u),i=Math.min(b-1,Math.floor(f)),j=mix(hinge,edge,v),k=Math.min(Math.max(hinge,edge)-1,Math.floor(j));
+   const row=n=>V(...pos(n,k)).lerp(V(...pos(n,k+1)),j-k);
+   const p=row(i).lerp(row(i+1),f-i);p.y+=d;return p.toArray();
+  };
+  const N=b-a,M=Math.abs(hinge-edge);
+  sheet(leaf,doorLining,N,M,(u,v)=>point(u,v,.029));
+  for(const k of [0,1]){
+   sheet(leaf,bayTrim,N,1,(u,d)=>point(u,k,d*.029));
+   sheet(leaf,bayTrim,M,1,(v,d)=>point(k,v,d*.029));
+  }
+  for(const u of [.14,.38,.62,.86])line(leaf,bayBeam,.013,seq(9,v=>point(u,.045+.91*v,.041)),6);
+  for(const v of [.07,.91])line(leaf,bayBeam,.012,seq(N,u=>point(u,v,.04)),6);
+  for(const u of [.19,.81])line(leaf,metal,.028,[point(u-.048,0,.018),point(u+.048,0,.018)],10);
+  if(transfer)line(leaf,jointMat,.009,seq(N,u=>point(u,1,-.004)),6);
+  if(nose&&!aft)rig.gearParts[side<0?'noseLeft':'noseRight']={leaf,point};
+ }
+}
