@@ -145,7 +145,7 @@ function photography(scene, renderer, lights) {
   const trailMesh=new E.Mesh(trailGeometry,trailMaterial); trailMesh.name='Four contrails'; trailMesh.frustumCulled=false;
   // World-space smoke is separate from the aircraft and its GLB export.
   const effects=new E.Group(); effects.name='Photography effects'; effects.matrixAutoUpdate=false; scene.add(effects,trailMesh); trailMesh.visible=false;
-  const engines=[[-21.18,3.64,35.86],[-11.93,2.65,27.25],[11.93,2.65,27.25],[21.18,3.64,35.86]];
+  const engines=[[-21.18,3.67,35.86],[-11.93,2.65,27.25],[11.93,2.65,27.25],[21.18,3.67,35.86]];
   const cameraLocal=new E.Vector3(), sceneInverse=new E.Matrix4(), nextMatrix=new E.Matrix4();
   // The aircraft stays in frame; the wake drifts aft at a fixed scene-space rate.
   // Only new samples inherit aircraft pose. Older samples never rotate with it.

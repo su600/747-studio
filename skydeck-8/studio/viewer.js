@@ -194,15 +194,18 @@ function pairState(){
 // finger arrived. A zoom never pans, even if the user's fingers are asymmetric.
 function applyPair(){
  gestureFrame=0;if(!pair||drag.size!==2)return;
- const now=pairState(),prev=pair.last;
+ const now=pairState();
  if(!pair.kind){
   const travel=Math.hypot(now.x-pair.origin.x,now.y-pair.origin.y);
   const spread=Math.abs(now.gap-pair.origin.gap);
   if(Math.max(travel,spread)<12)return;
-  if(spread>travel*1.55){pair.kind='zoom';pair.last=now;return}
-  if(travel>spread*1.55){pair.kind='pan';pair.last=now;return}
-  return;
+  if(spread>travel*1.55)pair.kind='zoom';
+  else if(travel>spread*1.55)pair.kind='pan';
+  else return;
+  // Apply the motion that confirmed the intent so content stays under the fingers.
+  pair.last=pair.origin;
  }
+ const prev=pair.last;
  if(pair.kind==='zoom')dolly(now.gap/prev.gap);
  else pan(now.x-prev.x,now.y-prev.y);
  pair.last=now;invalidate();

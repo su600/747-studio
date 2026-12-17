@@ -17,6 +17,7 @@ function addEngines(K) {
   const seamMat = mat(0x9ca2a2, 0.82, 0.12, { side: THREE.DoubleSide });
   const fastenerMat = mat(0x777f80, 0.7, 0.35, { side: THREE.DoubleSide });
   const pylonMat = mat(0xe4e5e0, 0.57, 0.13, { side: THREE.DoubleSide });
+  const shieldMat = mat(0x8e9494, 0.48, 0.62, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 });
   // The supplied navy material belongs to the aircraft; never mutate it.
   void navy;
 
@@ -79,8 +80,8 @@ function addEngines(K) {
   // Local copies of the wing sections surrounding the engines, kept consistent
   // with wings.js: span, leading/trailing edge, leading-edge height, thickness.
   const wingStations = [
-    [7.00, 28.05, 40.05, 4.22, 1.38], [11.93, 32.70, 42.05, 4.65, 1.04],
-    [16.00, 36.55, 44.12, 5.09, 0.84], [21.18, 41.60, 47.15, 5.65, 0.63],
+    [7.00, 28.05, 40.05, 4.22, 1.38], [11.93, 32.70, 42.05, 4.80, 1.04],
+    [16.00, 36.55, 44.12, 5.19, 0.84], [21.18, 41.60, 47.15, 5.70, 0.63],
     [26.00, 45.20, 50.03, 6.09, 0.46]
   ];
   function wingSection(x) {
@@ -354,44 +355,101 @@ function addEngines(K) {
     ring(exhaustDark, 5.065, 5.079, z => 0.91 - 0.15*((z-3.40)/1.84) + 0.035*Math.sin(Math.PI*(z-3.40)/1.84) + 0.002, 1, 96);
 
     // The swept wing is not at the same z or height at both engines. Fit the
-    // web and its broad root to the actual local lower airfoil, not a flat y.
+    // strut and its broad root to the actual local lower airfoil, not a flat y.
+    // N6067E photographs show a deep, slab-sided GEnx strut: a broad forward
+    // fairing on the fan cowl, a full-depth box under the wing, and an aft
+    // heat-shield fairing that drops to the core and runs past the nozzle.
     const section = wingSection(X), le = section[0]-Z, chord = section[1]-section[0];
-    const end = le + 0.43*chord;
+    const end = le + 0.30;
     const web = [
-      // z, bottom, top (relative to engine axis), half-width
-      [1.05, 1.69, 1.71, 0.025], [1.55, 1.70, 1.94, 0.23],
-      [2.30, 1.75, 2.18, 0.34], [3.25, 1.76, 2.29, 0.39],
-      [le-0.55, 1.76, 2.22, 0.39], [le+0.15, 1.76, 2.05, 0.36],
-      [le+0.90, 1.48, 1.95, 0.32], [end, 1.45, 1.90, 0.10]
+      // z, bottom, (unused top), half-width; crown follows the local wing
+      [0.82, 1.69, 1.71, 0.030], [1.30, 1.71, 1.89, 0.30],
+      [2.00, 1.74, 1.99, 0.46], [3.00, 1.76, 2.05, 0.52],
+      [le-0.55, 1.76, 2.08, 0.53], [end, 1.76, 2.20, 0.53]
     ];
+    // Superelliptic sections give the flat side walls and rounded corners of
+    // the real strut instead of a thin elliptical blade.
+    const slab = (a, n=3.2) => {
+      const c = Math.cos(a), s = Math.sin(a);
+      return [Math.sign(c)*Math.pow(Math.abs(c), 2/n), Math.sign(s)*Math.pow(Math.abs(s), 2/n)];
+    };
+    // The crown climbs steadily from the fan cowl into the wing leading
+    // edge, without the hump of a free-standing fairing.
+    function crown(x, z) {
+      const w = wingSection(x);
+      const rise = Math.pow(Math.min(1, Math.max(0, (z-0.82)/(w[0]-Z-0.82))), 0.62);
+      const hi = Y + 1.71 + (w[2]-Y-0.04-1.71)*rise + Math.max(0, z-(w[0]-Z))*0.5;
+      return Math.min(hi, w[2]-0.025 + 0.5*Math.max(0, w[0]-(Z+z)));
+    }
     const mount = builder();
-    mount.patch(112, 32, (u, v) => {
-      const z = 1.05 + (end-1.05)*u, a = v*TAU;
-      const x = X + profile(web,z,3)*Math.cos(a);
-      let hi = Y + profile(web,z,2), lo = Y + profile(web,z,1);
+    mount.patch(112, 40, (u, v) => {
+      const z = 0.82 + (end-0.82)*u, [cx, sy] = slab(v*TAU);
+      const x = X + profile(web,z,3)*cx;
       const localWing = wingSection(x);
-      // Approach the swept nose from below even between mesh samples; simply
-      // clipping vertices aft of the LE can leave triangles above its surface.
-      hi = Math.min(hi, localWing[2]-0.025 + 0.5*Math.max(0, localWing[0]-(Z+z)));
+      let hi = crown(x, z), lo = Y + profile(web,z,1);
       if (Z+z >= localWing[0]) {
         const [bottom, top] = wingHeights(x, Z+z);
         hi = Math.min(hi, bottom+0.018, top-0.002);
       }
       lo = Math.min(lo, hi-0.015);
-      return [x, lo + (hi-lo)*(0.5+0.5*Math.sin(a)), Z+z];
+      return [x, lo + (hi-lo)*(0.5+0.5*sy), Z+z];
     });
     mount.mesh(pylonMat);
+
+    // Aft strut box and heat shield. Its floor stays above the deployed
+    // reverser sleeve, then drops onto the core and sweeps up to a tail cone.
+    const tail = le + Math.min(3.4, 0.38*chord);
+    const aftWidth = [[3.80, 0.53], [4.90, 0.62], [6.20, 0.56], [tail-1.2, 0.34], [tail, 0.05]];
+    const floor = z => {
+      if (z < 4.95) return Math.max(1.06, bodyRadius(Math.max(0.3, z-0.80)) + 0.035);
+      return profile([[4.95, 1.60], [5.25, 1.10], [5.55, 0.98], [6.70, 0.98], [7.50, 1.18], [tail, 1.50]], z, 1);
+    };
+    const aft = builder(), shield = builder();
+    const aftPoint = (z, a, lower) => {
+      const [cx, sy] = slab(a, 3.6), x = X + profile(aftWidth, z, 1)*cx;
+      const [bottom, top] = wingHeights(x, Z+z);
+      const hi = Math.min(bottom+0.018, top-0.002, crown(x, z));
+      const lo = Math.min(Y + floor(z), hi-0.03);
+      const y = lo + (hi-lo)*(0.5+0.5*sy);
+      return lower ? [x, Math.min(y, lo+lower), Z+z] : [x, y, Z+z];
+    };
+    aft.patch(96, 40, (u, v) => aftPoint(3.80 + (tail-3.80)*u, v*TAU));
+    aft.mesh(pylonMat);
+    // Darker titanium heat shield on the floor over the hot core exhaust.
+    shield.patch(48, 18, (u, v) => {
+      const z = 5.02 + (Math.min(tail-0.5, 7.7)-5.02)*u;
+      // A constant-height band reads as the real titanium shield edge.
+      const p = aftPoint(z, Math.PI*(0.96 + 1.08*v), 0.15);
+      return [X + (p[0]-X)*1.012 , p[1]-0.006, p[2]];
+    });
+    shield.mesh(shieldMat);
+    // Access-panel joints on both strut side walls.
+    const strutSeams = builder();
+    for (const s of [1, -1]) {
+      for (const z0 of [4.55, 5.55, 6.55]) if (z0 < tail-0.8) strutSeams.patch(1, 20, (u, v) => {
+        const a = (s > 0 ? 0 : Math.PI) + (v-0.5)*1.5;
+        const p = aftPoint(z0 + (u-0.5)*0.014, a);
+        return [p[0] + s*0.004, p[1], p[2]];
+      });
+      strutSeams.patch(40, 1, (u, v) => {
+        const p = aftPoint(4.0 + (Math.min(tail-0.9, 7.4)-4.0)*u, (s > 0 ? 0 : Math.PI) + s*(0.22 + (v-0.5)*0.03));
+        return [p[0] + s*0.004, p[1], p[2]];
+      });
+    }
+    strutSeams.mesh(seamMat);
 
     // Wide canoe root blends the web into the lower skin. Its upper half is
     // just inside the wing; the visible lower half follows the curved airfoil.
     const root = builder();
     root.patch(80, 40, (u, v) => {
-      const z = le + chord*(0.21 + 0.39*u), a = TAU*v;
-      const shape = Math.pow(Math.max(0, Math.sin(Math.PI*u)), 0.75);
-      const x = X + 0.72*shape*Math.cos(a);
+      // Starts inside the strut box and carries its full width aft as the
+      // large rounded under-wing fairing seen behind the GEnx core.
+      const z = le + chord*(0.08 + 0.52*u), a = TAU*v;
+      const shape = Math.pow(Math.max(0, Math.sin(Math.PI*(0.5+0.5*u))), 0.6)*Math.min(1, 6*u+0.4);
+      const x = X + 0.56*shape*Math.cos(a);
       const [bottom, top] = wingHeights(x, Z+z);
       const buried = Math.min(bottom+0.012, top-0.002);
-      return [x, buried - 0.34*shape*Math.max(0, -Math.sin(a)), Z+z];
+      return [x, buried - 0.42*shape*Math.max(0, -Math.sin(a)), Z+z];
     });
     root.mesh(pylonMat);
 
@@ -483,6 +541,6 @@ function addEngines(K) {
   // also respect the relative ground clearances in the companion drawing.
   for (const side of [-1, 1]) {
     engine(side*11.93, 2.65, 27.25, side);
-    engine(side*21.18, 3.64, 35.86, side);
+    engine(side*21.18, 3.67, 35.86, side);
   }
 }
