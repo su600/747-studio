@@ -124,9 +124,16 @@ function animate(now){
  requestAnimationFrame(animate);
 }
 function resize(){
+ const viewport=window.visualViewport;
+ const visible=viewport && Math.abs(viewport.scale-1)<0.01 ? Math.min(innerHeight,viewport.height) : innerHeight;
+ document.documentElement.style.setProperty('--screen',Math.floor(visible)+'px');
  const rail=$('#photoRail'),css=getComputedStyle(rail);
  railEdge=parseFloat(css.left)+parseFloat(css.width)||0;
- renderer.setPixelRatio(Math.min(devicePixelRatio,2,2800/innerWidth,2200/innerHeight));renderer.setSize(innerWidth,innerHeight);invalidate()}
+ const w=document.documentElement.clientWidth,h=document.documentElement.clientHeight;
+ if(!w||!h)return;
+ const ratio=Math.min(devicePixelRatio,2,2800/w,2200/h);
+ if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
+ renderer.setSize(w,h,false);invalidate()}
 function stopSpin(){spin=false;$('#spin').setAttribute('aria-pressed','false')}
 $('#spin').onclick=()=>{if(spin)return stopSpin();flight=null;if(![0,9,11,24].includes(mode))select(motion.location>1?24:0);spin=true;$('#spin').setAttribute('aria-pressed','true')};
 const timeButton=$('#time'),timeChoices=$('#timeChoices');
@@ -154,6 +161,9 @@ timeChoices.onkeydown=e=>{
 };
 for(const event of ['pointerdown','focusin'])document.addEventListener(event,e=>{if(!timeChoices.hidden&&!e.target.closest('#time,#timeChoices'))closeTime()});
 document.addEventListener('keydown',e=>{if(!timeChoices.hidden&&['Escape','KeyM','KeyH'].includes(e.code))closeTime(e.key==='Escape')});
+window.visualViewport?.addEventListener('resize',()=>{
+ if(Math.abs(window.visualViewport.scale-1)<0.01){resize();positionTime()}
+});
 window.addEventListener('resize',positionTime);$('#photoRail').addEventListener('scroll',positionTime);
 function syncTrails(){
  const runway=motion.location===1, enabled=trails&&!runway,button=$('#trails');

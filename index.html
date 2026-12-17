@@ -251,6 +251,36 @@ body nav.box #brandOptions{max-height:calc(100dvh - 145px - var(--top) - var(--b
  body #photoRail.box{--rail:74px;--tool-h:68px}body #photoRail .pic{height:27px;width:27px}
  body :is(nav,footer).box button{min-height:52px;font-size:14px}body footer.box button{min-height:60px}body #attitude{grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,50px)}
 }
+/* Android browser bars and display scaling can leave less than 540 CSS px.
+   Keep all six tools visible without relying on a hidden scrollbar. */
+html{text-size-adjust:100%;overflow:hidden}
+html,body{width:100%;height:100%}
+/* Never let the high-DPI drawing buffer expand the mobile layout viewport. */
+body>canvas{width:100%;height:100%}
+@supports not (height:100dvh){
+ body #photoRail.box{--tool-h:46px;max-height:calc(var(--screen,100vh) - 272px - var(--top) - var(--base))}
+ body.panel :is(#actions,#locations),body nav.box #brandOptions,#timeChoices,dialog[open]{max-height:calc(var(--screen,100vh) - 160px - var(--top) - var(--base))}
+ @media(max-height:600px) and (min-width:481px){body #photoRail.box{max-height:calc(var(--screen,100vh) - 8px - var(--top) - var(--base))}}
+}
+@media(max-width:480px) and (max-height:610px){
+ body #caption small{display:none}
+ body #caption{bottom:calc(76px + var(--base));max-height:38px;overflow:hidden}
+ body #photoRail.box{top:calc(113px + var(--top));bottom:calc(120px + var(--base));max-height:calc(var(--screen,100vh) - 233px - var(--top) - var(--base));--tool-h:44px}
+}
+@media(max-width:480px) and (max-height:540px){
+ body header{display:none}
+ body nav.box{top:calc(5px + var(--top))}
+ body #photoRail.box{top:calc(65px + var(--top));bottom:calc(118px + var(--base));max-height:calc(var(--screen,100vh) - 183px - var(--top) - var(--base));padding:4px;gap:1px}
+ body.panel :is(#actions,#locations){top:calc(65px + var(--top));bottom:calc(65px + var(--base));max-height:none}
+}
+@media(max-width:300px){body footer.box{gap:2px;padding-inline:3px}body footer.box .view-eye{display:none}}
+@media(max-height:350px) and (min-width:481px),(max-height:470px) and (max-width:480px){
+ body #photoRail.box{--reserved:8px;--tool-h:clamp(34px,calc((var(--screen,100vh) - var(--reserved) - var(--top) - var(--base) - 10px)/6),44px);padding:3px;gap:0}
+ body #photoRail.box button,body #clockFace{min-height:0;gap:1px;font-size:10px}
+ body #photoRail .pic{width:18px;height:18px}
+ body #caption{display:none}
+}
+@media(max-width:480px) and (max-height:470px){body #photoRail.box{--reserved:130px;bottom:calc(65px + var(--base));max-height:calc(var(--screen,100vh) - 130px - var(--top) - var(--base))}}
 </style><!--
 The MIT License
 
@@ -7083,9 +7113,16 @@ function animate(now){
  requestAnimationFrame(animate);
 }
 function resize(){
+ const viewport=window.visualViewport;
+ const visible=viewport && Math.abs(viewport.scale-1)<0.01 ? Math.min(innerHeight,viewport.height) : innerHeight;
+ document.documentElement.style.setProperty('--screen',Math.floor(visible)+'px');
  const rail=$('#photoRail'),css=getComputedStyle(rail);
  railEdge=parseFloat(css.left)+parseFloat(css.width)||0;
- renderer.setPixelRatio(Math.min(devicePixelRatio,2,2800/innerWidth,2200/innerHeight));renderer.setSize(innerWidth,innerHeight);invalidate()}
+ const w=document.documentElement.clientWidth,h=document.documentElement.clientHeight;
+ if(!w||!h)return;
+ const ratio=Math.min(devicePixelRatio,2,2800/w,2200/h);
+ if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
+ renderer.setSize(w,h,false);invalidate()}
 function stopSpin(){spin=false;$('#spin').setAttribute('aria-pressed','false')}
 $('#spin').onclick=()=>{if(spin)return stopSpin();flight=null;if(![0,9,11,24].includes(mode))select(motion.location>1?24:0);spin=true;$('#spin').setAttribute('aria-pressed','true')};
 const timeButton=$('#time'),timeChoices=$('#timeChoices');
@@ -7113,6 +7150,9 @@ timeChoices.onkeydown=e=>{
 };
 for(const event of ['pointerdown','focusin'])document.addEventListener(event,e=>{if(!timeChoices.hidden&&!e.target.closest('#time,#timeChoices'))closeTime()});
 document.addEventListener('keydown',e=>{if(!timeChoices.hidden&&['Escape','KeyM','KeyH'].includes(e.code))closeTime(e.key==='Escape')});
+window.visualViewport?.addEventListener('resize',()=>{
+ if(Math.abs(window.visualViewport.scale-1)<0.01){resize();positionTime()}
+});
 window.addEventListener('resize',positionTime);$('#photoRail').addEventListener('scroll',positionTime);
 function syncTrails(){
  const runway=motion.location===1, enabled=trails&&!runway,button=$('#trails');
