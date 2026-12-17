@@ -53,7 +53,8 @@ function photography(scene, renderer, lights) {
       [[0,p.sky[0]],[.28,p.sky[0]],[.43,p.sky[1]],[.5,p.sky[2]],[.57,p.sky[1]],[1,p.sky[0]]].forEach(v=>g.addColorStop(v[0],v[1]));
       x.fillStyle=g; x.fillRect(0,0,c.width,c.height);
       // Keep the procedural cloud bands from the selected environment.
-      x.globalAlpha=.23; x.drawImage(originalSkyMap.image,0,0,c.width,c.height); x.globalAlpha=1;
+      x.globalAlpha=worldRoot.name==='Runway'?.23:[.20,.44,.67,.24,.12][time];
+      x.drawImage(originalSkyMap.image,0,0,c.width,c.height); x.globalAlpha=1;
       const old=coloredSkyMap; coloredSkyMap=texture(c); coloredSkyMap.wrapS=originalSkyMap.wrapS;
       coloredSkyMap.offset.copy(originalSkyMap.offset); skyMaterial.map=coloredSkyMap; skyMaterial.needsUpdate=true;
       if (old) old.dispose();
