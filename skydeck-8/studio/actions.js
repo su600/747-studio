@@ -30,7 +30,7 @@ function controls(){
   const i={gear:25,spoilers:32,flaps:26,reverse:27,thrust:5,wiper:12,upper:29,cargo:30,doors:28}[k];
   if(k==='doors')presets[28][5]=ports[chosen?chosen-1:0];
   if(k==='cargo')presets[30]=activePaint===4?['主货门',-106,6,-3,6.5,50.9,11]:['货舱',108,-5,2.77,4,13.3,9.2];
-  select(i);if(innerWidth<640&&demoIndex<0)menu('');
+  select(i,720);if(innerWidth<640&&demoIndex<0)menu('');
  }
  function current(k){return k==='doors'?(chosen?targetState.doors[chosen-1]:Math.min(...targetState.doors)):targetState[k]}
  function set(k,v){
@@ -40,7 +40,7 @@ function controls(){
  function toggle(k){user();set(k,current(k)>.001?0:1)}
  function sync(){
   for(const [k,w] of Object.entries(widgets)){
-   const v=current(k);if(w.slider){w.slider.value=Math.round(v*100);w.value.textContent=w.slider.value+'%'}else{
+   const v=current(k);if(w.slider){w.slider.value=Math.round(v*100);w.slider.style.setProperty('--fill',w.slider.value+'%');w.value.textContent=w.slider.value+'%'}else{
     w.button.classList.toggle('on',!!v);w.button.setAttribute('aria-pressed',String(!!v));w.button.textContent=v?w.words[1]:w.words[0];
    }
   }
@@ -60,7 +60,7 @@ function controls(){
  $('#reset').onclick=reset;$('#pause').onclick=()=>pause(!paused);
  const demo=[['thrust',.68,4],['reverse',1,3.6],['flaps',1,5.3],['spoilers',1,3.4],['gear',1,6.7],['gear',0,6.6],['doors',1,4],['upper',1,3.8],['cargo',1,5],['wiper',1,4.8]];
  function next(){
-  if(++demoIndex>=demo.length){reset();select(0);return}
+  if(++demoIndex>=demo.length){reset();select(0,500);return}
   if(activePaint===4&&demo[demoIndex][0]==='doors')demoIndex++;
   let [key,value,duration]=demo[demoIndex];elapsed=duration;
   if(demoIndex===2){targetState.reverse=0;targetState.thrust=.22}

@@ -14,7 +14,7 @@ const attitude=(()=>{
   aircraft.updateMatrixWorld(true);renderer.shadowMap.needsUpdate=true;
   $('#level').title=`俯仰 ${Math.round(pitch)}° / 侧倾 ${Math.round(-bank)}° · 点击回平（0）`;invalidate();
  }
- function sceneChanged(id){pad.hidden=id===1;held.clear();if(id===1){level();pitch=bank=0;apply()}}
+ function sceneChanged(id){pad.hidden=id===1;$('#runwayLock').hidden=id!==1;held.clear();if(id===1){level();pitch=bank=0;apply()}}
  function update(dt){
   if(!active()){held.clear();return}
   for(const item of held.values()){item.age+=dt;if(item.age>.2)nudge(item.key,dt*14)}
@@ -22,7 +22,6 @@ const attitude=(()=>{
   const ease=(v,d)=>Math.abs(v-d)<.015?d:mix(v,d,1-Math.exp(-15*dt));
   pitch=ease(pitch,p);bank=ease(bank,b);apply();
  }
- $('#time').addEventListener('change',e=>e.target.blur());
  window.addEventListener('keydown',e=>{
   if(!active()||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('select,input,textarea,[contenteditable]'))return;
   if(e.key==='0'){level();return}if(!Object.hasOwn(keys,e.key))return;

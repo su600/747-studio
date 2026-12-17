@@ -32,7 +32,21 @@ const studioIcons=(()=>{
  function icon(name){const [color,body]=shapes[name];return `<svg class="pic" aria-hidden="true" viewBox="0 0 24 24" style="color:${color}" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round">${body}</svg>`}
  const scenes=['studio','runway','clouds','sea','mountain','river'];
  function place(i,title){document.querySelector('#places').innerHTML=icon('places')+`<span>场景 · ${title}</span>`}
- function time(i){const e=document.querySelector('#time');document.querySelector('#clockFace').innerHTML=icon(['dawn','sun','sun','dusk','moon'][i])+`<span>${['日出','上午','正午','日落','蓝调'][i]}</span>`;e.title=e.options[i].textContent}
+ const times=['日出','上午','正午','金色日落','蓝调时刻'],symbols=['dawn','morning','sun','dusk','moon'];
+ shapes.morning=['#ffdb85','<circle cx="10" cy="10" r="4" fill="currentColor"/><path d="M10 2v2M2 10h2m12 0h2M4 4l1 1m10 0 1-1"/><path fill="#e2f5ff" stroke="#e2f5ff" d="M8 21a3 3 0 0 1 0-6 5 5 0 0 1 9.6-1 3.5 3.5 0 1 1 .4 7Z"/>'];
+ document.querySelector('#timeChoices').innerHTML=times.map((t,i)=>`<button type="button" data-time="${i}">${icon(symbols[i])}${t}</button>`).join('');
+ function time(i){const e=document.querySelector('#time');document.querySelector('#clockFace').innerHTML=icon(symbols[i])+`<span>${['日出','上午','正午','日落','蓝调'][i]}</span>`;e.title='摄影时段 · '+times[i];e.setAttribute('aria-label',e.title);document.querySelectorAll('[data-time]').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))}
  for(const id of ['spin','clean','shot','dataToggle','info','ops'])document.getElementById(id).insertAdjacentHTML('afterbegin',icon(id));
- place(0,'影棚');time(2);return {time,place,part:icon,scene:i=>icon(scenes[i])};
+ // Silhouettes share a 36 x 26 frame. Separate front and rear details
+ // distinguish the cockpit and four engines from the tail fin and stabiliser.
+ function view(i){
+  const top='M18 1Q20 2 20 7V10L34 16V18L20 15 19.5 21 24 23V25L18 24 12 25V23L16.5 21 16 15 2 18V16L16 10V7Q16 2 18 1Z';
+  const wings='<path d="M1 10 15 13H21L35 10V12L21 16H15L1 12Z"/>';
+  const art=[`<path transform="translate(18 13) rotate(-48) scale(.83 1.18) translate(-18 -13)" d="${top}"/>`,
+   wings+'<ellipse cx="18" cy="13" rx="5" ry="7"/><path fill="#273847" d="M14.5 10Q18 8.5 21.5 10V12Q18 11 14.5 12Z"/>'+[5,10,26,31].map(x=>`<circle cx="${x}" cy="16" r="2"/>`).join(''),
+   '<path d="M1 15Q2 13 5 12L8 10H14L17 12H27L32 5H35L33 15 23 17H5Q1 17 1 15ZM14 18H21V21H14Z"/><path d="M14 14 25 20H29L21 14Z"/>',
+   `<path d="${top}"/>`,wings+'<path d="M16 14 17 1H19L20 14 29 10V12L21 16Q21 21 18 21T15 16L7 12V10Z"/><circle cx="18" cy="16" r="1.6" fill="#273847"/>'
+  ];return `<svg aria-hidden="true" viewBox="0 0 36 26" fill="currentColor">${art[i]}</svg>`;
+ }
+ place(0,'影棚');time(2);return {time,place,view,part:icon,scene:i=>icon(scenes[i])};
 })();

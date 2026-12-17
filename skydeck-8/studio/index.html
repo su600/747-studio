@@ -117,25 +117,31 @@ nav #brandOptions{max-height:calc(100dvh - 145px - env(safe-area-inset-top,0px))
 #planeData path{stroke:white;stroke-width:1;stroke-opacity:.98;filter:drop-shadow(0 1px 1px #061424b0);stroke-linecap:round}
 #planeData rect{fill:none;stroke:none}#planeData text,#planeData .sub{font-weight:500;letter-spacing:.15px;fill:#fff;paint-order:stroke;stroke:#07192959;stroke-width:1px;stroke-linejoin:round;text-shadow:0 1px 3px #07192add,0 0 6px #07192a88}
 #planeData .primary{font-weight:600}
-/* Icon rail, with the native time picker layered on its illustrated label. */
+/* Icon rail and adjacent time-of-day flyout. */
 :root{--rail:66px;--tool-h:60px;--rail-end:calc(var(--safe-left) + var(--rail) + 10px)}
 .pic{display:block;flex:none;width:24px;height:24px;pointer-events:none}
 nav #places,nav #ops{display:inline-flex;align-items:center;justify-content:center;gap:7px}
 nav .pic{width:22px;height:22px}
 /* Only the top-level pictograms; preserve the original artwork inside menus. */
 #photoRail .pic,nav>button .pic{color:#fff!important}
-nav>button .pic [fill^="#"]{fill:#fff}
+nav>button .pic [fill^="#"],#photoRail .pic [fill^="#"]{fill:#fff;stroke:#fff}
 #actions .row label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;line-height:14px;cursor:pointer}
 #actions .eye .pic{width:21px;height:21px}
 #actions .row label .pic{width:21px;height:21px}
 @media(max-width:480px){body #actions .row label{padding-inline:0;font-size:10px}}
 body #photoRail.box{left:var(--safe-left);right:auto;top:calc(92px + env(safe-area-inset-top,0px));bottom:calc(92px + env(safe-area-inset-bottom,0px));margin-block:auto;width:var(--rail);max-width:none;height:max-content;max-height:calc(100dvh - 184px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));flex-direction:column;justify-content:flex-start;align-items:stretch;overflow:auto;scrollbar-width:none;gap:2px;overscroll-behavior:contain}
 #photoRail::-webkit-scrollbar{display:none}
-body #photoRail.box button,#photoRail .clock,#clockFace{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;flex:none;min-width:0;width:100%;height:var(--tool-h);padding:0;font-size:12px;line-height:1.1;letter-spacing:.04em}
-#photoRail .clock{position:relative;border-radius:9px;cursor:pointer}
-#photoRail .clock:focus-within{outline:2px solid var(--accent);outline-offset:-2px}
-@media(hover:hover){#photoRail .clock:hover{background:#ffffff1f}}
-body #photoRail #time{position:absolute;inset:0;opacity:0;width:100%;max-width:none;height:100%;min-width:0;padding:0;cursor:pointer;font-size:16px}
+body #photoRail.box button,#clockFace{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;flex:none;min-width:0;width:100%;height:var(--tool-h);padding:0;font-size:12px;line-height:1.1;letter-spacing:.04em}
+#photoRail #time{position:relative;max-width:none}
+#time::after{content:'';position:absolute;right:4px;top:45%;width:4px;height:4px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+#timeChoices{position:fixed;z-index:9;left:var(--rail-end);width:164px;max-width:calc(100vw - var(--rail-end) - var(--safe-right));max-height:calc(100dvh - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:2px;padding:5px}
+#timeChoices button{display:flex;flex:none;align-items:center;gap:11px;text-align:left;padding:8px 10px}
+#timeChoices button[aria-pressed=true]::after{content:'✓';margin-left:auto}
+@media(hover:hover){#timeChoices button:hover{background:#ffffff1f}}
+#timeChoices button[aria-pressed=true]{background:var(--selected);color:var(--accent);border-color:var(--accent-edge)}
+@media(prefers-reduced-motion:no-preference){#timeChoices:not([hidden]){animation:revealTime .15s ease-out}}
+@keyframes revealTime{from{opacity:0;transform:translateX(-9px)}}
+body.clean #timeChoices{display:none}
 body.clean #photoRail,body.clean #places,body.clean #ops{display:none}
 @media(max-width:850px){
  :root{--rail:54px;--tool-h:clamp(46px,7.2dvh,56px)}
@@ -158,17 +164,48 @@ body.clean #photoRail,body.clean #places,body.clean #ops{display:none}
  body footer.box{left:var(--rail-end);width:auto;max-width:calc(100vw - var(--rail-end) - var(--safe-right))}
  body header{display:none}body.panel :is(#attitude,#caption){visibility:hidden}
 }
+footer .view-eye{align-self:center;flex:none;color:#fff;width:21px;height:21px;margin:0 7px;pointer-events:none}
+@media(max-width:430px){footer .view-eye{width:18px;height:18px;margin-inline:4px}}
+/* Keep the track light, but let fingers land anywhere in the row. */
+#actions .row{min-height:56px;gap:5px}
+#actions .row input[type=range]{appearance:none;-webkit-appearance:none;height:48px;margin:0;padding:0;background:transparent;cursor:pointer;touch-action:pan-y;--track:linear-gradient(to right,var(--accent) var(--fill,0%),#83919e66 var(--fill,0%));--thumb:26px}
+#actions input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:5px;background:var(--track)}
+#actions input[type=range]::-moz-range-track{height:6px;border-radius:5px;background:var(--track)}
+#actions input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;box-sizing:border-box;width:var(--thumb);height:var(--thumb);margin-top:calc(3px - var(--thumb)/2);border-radius:50%;border:2px solid #fff0cc;background:var(--accent);box-shadow:0 1px 5px #0006}
+#actions input[type=range]::-moz-range-thumb{box-sizing:border-box;width:var(--thumb);height:var(--thumb);border-radius:50%;border:2px solid #fff0cc;background:var(--accent);box-shadow:0 1px 5px #0006}
+#actions .row input[type=range]:active{--thumb:30px}
+#actions .row .eye,body #actions .row main button,body #actions .row select{min-height:48px}
+#snapshot{position:fixed;z-index:12;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;background:white;padding:7px 7px 16px;box-shadow:0 14px 44px #06142766,0 1px 6px #14253644;border-radius:3px}
+#snapshot canvas{max-width:min(62vw,430px);max-height:48dvh;width:auto;height:auto}
+@media(prefers-reduced-motion:no-preference){#snapshot{animation:printFrame 2s both}}
+@keyframes printFrame{0%{opacity:0;transform:translate(-50%,-46%) scale(.91)}12%,81%{opacity:1;transform:translate(-50%,-50%) rotate(-2deg)}100%{opacity:0;transform:translate(-50%,-53%) scale(.98)}}
+body footer.box button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:50px;padding-block:3px;font-size:12px;line-height:15px}
+footer button svg{display:block;width:31px;height:24px;pointer-events:none}
+@media(max-width:430px){body footer.box button{min-width:44px;padding-inline:1px;font-size:11px}footer button svg{width:28px}}
+@media(max-height:540px){body footer.box button{min-height:44px;padding-block:1px}footer button svg{height:20px}}
+#runwayLock{position:fixed;z-index:3;display:flex;align-items:center;gap:6px;right:var(--safe-right);bottom:calc(38px + env(safe-area-inset-bottom,0px));background:var(--panel);color:var(--accent);border:1px solid var(--accent-edge);border-radius:12px;padding:10px 12px;font-size:12px;pointer-events:none}
+.clean #runwayLock{display:none}
+@media(max-width:850px),(max-height:600px){#runwayLock{bottom:calc(88px + env(safe-area-inset-bottom,0px));padding:9px;font-size:11px}body.panel #runwayLock{visibility:hidden}}
+@media(min-width:851px) and (min-height:601px){
+ body.panel :is(#actions,#locations){top:calc(92px + env(safe-area-inset-top,0px));max-height:calc(100dvh - 222px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+ body footer.box button{padding-inline:clamp(7px,1.3vw,13px)}
+ body #caption{max-width:calc(50vw - 208px - var(--safe-left))}
+}
+@media(max-width:850px) and (min-height:601px){body.panel :is(#actions,#locations){bottom:calc(192px + env(safe-area-inset-bottom,0px))}}
 </style></head><body>
 <header><small>SKYDECK　/　PHOTO STUDIO</small><b>747-8 <span>航空摄影棚</span></b></header>
 <nav class="box"><div class="nav-brand-select"><button id="brandToggle" aria-haspopup="true" aria-expanded="false"><img src="./icons/icon-192.png" alt=""><span id="brandName">中国国航</span><span>▾</span></button><div class="brand-options" id="brandOptions" hidden></div></div><i></i><button id="places" aria-controls="locations" aria-expanded="false">场景 · 影棚</button><button id="ops" aria-controls="actions" aria-expanded="false">动作 ▾</button></nav>
 <section class="box" id="locations" hidden><h2>场景与效果<button class="dismiss" aria-label="关闭">×</button></h2><button id="trails" aria-pressed="false">航迹云 · 关</button></section>
 <section class="box" id="actions" hidden><h2>部件动作<button class="dismiss" aria-label="关闭">×</button></h2><p><small>点击右侧放大镜，近距离观察部件</small></p><div id="controls"></div><div class="bar"><button id="demo" aria-pressed="false">依次演示</button><button id="pause" aria-pressed="false">暂停</button><button id="reset">复位</button></div><div class="sub">机械展示模式 · 可自由组合，不模拟真机联锁</div></section>
 <div id="caption"><b></b><small>波音 747 是拥有标志性上层驼峰的四发远程宽体飞机。</small></div>
-<aside class="box" id="photoRail" aria-label="摄影工具"><label class="clock"><span id="clockFace" aria-hidden="true"></span><select id="time" aria-label="摄影时段"><option>🌅 日出</option><option>🌤️ 上午</option><option selected>☀️ 正午</option><option>🌇 金色日落</option><option>🌙 蓝调时刻</option></select></label><button id="spin" aria-pressed="false">转台</button><button id="clean">净屏</button><button id="shot">拍照</button><button id="dataToggle" aria-controls="planeData" aria-pressed="false" title="切换尺寸与性能标注">标注</button><button id="info">资料</button></aside>
+<aside class="box" id="photoRail" aria-label="摄影工具"><button id="time" aria-controls="timeChoices" aria-expanded="false"><span id="clockFace" aria-hidden="true"></span></button><button id="spin" aria-pressed="false">转台</button><button id="clean">净屏</button><button id="shot">拍照</button><button id="dataToggle" aria-controls="planeData" aria-pressed="false" title="切换尺寸与性能标注">标注</button><button id="info">资料</button></aside>
+<div class="box" id="timeChoices" role="group" aria-label="摄影时段" hidden></div>
+<div id="snapshot" hidden role="status" aria-label="照片预览"></div>
+<div id="runwayLock" role="status" hidden><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v3"/></svg>跑道 · 姿态已锁定</div>
 <div id="attitude" role="group" aria-label="飞机姿态"><button data-direction="ArrowLeft" aria-label="左倾">←</button><button data-direction="ArrowUp" aria-label="低头">↑</button><button data-direction="ArrowRight" aria-label="右倾">→</button><button data-direction="ArrowDown" aria-label="抬头">↓</button><button id="level" title="俯仰 / 侧倾 · 点击回平（0）" aria-label="恢复水平"><svg class="reset-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 4v6h-6M3 20v-6h6M3.6 9a9 9 0 0 1 14.9-3.3L21 10M3 14l2.5 4.3A9 9 0 0 0 20.4 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
 <svg id="planeData" role="img" aria-label="747 尺寸与性能：波音公开数据" hidden></svg>
-<footer class="box" aria-label="快捷视角"></footer><output>装配机体与环境…</output>
-<dialog><h2>747-8 · 航空摄影棚</h2><p>iPhone / iPad：在 Safari 点「分享 → 添加到主屏幕」，如有「作为网页 App 打开」请启用。首次联网打开并缓存后可离线使用。</p><p>方向键上排居中向上、下排为左/下/右；↑ 低头、↓ 抬头，← 左倾、→ 右倾。右上环形箭头回平。长按连续调整，松开保持。也可按 0 回平。跑道场景锁定水平。</p><p>左键拖动旋转，滚轮或双指缩放，右键或双指平移，双击聚焦。按 M 打开动作，G 收放起落架，N 检查机鼻，B 看机腹，H 净屏，Esc 恢复。按 1–5 切换底栏视角，点击「全景」回到初始视角。</p><p>切至空中场景自动收轮，回到跑道自动放轮。场景为程序化布景，动作是外观演示，不代表真实飞行程序或时间。导出仅保存当前姿态，不含动画、场景与界面。</p><p>外形参考 <a href="https://www.boeing.com/commercial/airports/3-view" target="_blank">波音 747-8 Passenger 三视图</a>、D6-58326-3 Rev E 和实机照片，非原厂 CAD。全日空概念涂装参考 747-400D JA8966，汉莎百年涂装参考 D-ABYN，顺丰参考 B-2422 的 747-400F 配色，机体为 747-8F，总统专机使用蓝白概念涂装。航迹云为摄影特效，时段为模拟光照。标志归各权利人所有。</p><button id="glb">导出当前姿态 GLB</button> <button onclick="this.parentElement.close()">返回</button></dialog>
+<footer class="box" aria-label="快捷视角"><svg class="view-eye" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2 12Q6 5 12 5T22 12Q18 19 12 19T2 12Z"/><circle cx="12" cy="12" r="3.2"/></svg></footer><output>装配机体与环境…</output>
+<dialog><h2>747-8 · 航空摄影棚</h2><p>iPhone / iPad：在 Safari 点「分享 → 添加到主屏幕」，如有「作为网页 App 打开」请启用。首次联网打开并缓存后可离线使用。</p><p>方向键上排居中向上、下排为左/下/右；↑ 低头、↓ 抬头，← 左倾、→ 右倾。右上环形箭头回平。长按连续调整，松开保持。也可按 0 回平。跑道场景锁定水平。</p><p>左键拖动旋转，滚轮或双指开合缩放，右键拖动或双指同向滑动平移；切换双指手势前先松开，双击聚焦。按 M 打开动作，G 收放起落架，N 检查机鼻，B 看机腹，H 净屏，Esc 恢复。按 1–5 切换底栏视角，点击「全景」回到初始视角。</p><p>切至空中场景自动收轮，回到跑道自动放轮。场景为程序化布景，动作是外观演示，不代表真实飞行程序或时间。导出仅保存当前姿态，不含动画、场景与界面。</p><p>外形参考 <a href="https://www.boeing.com/commercial/airports/3-view" target="_blank">波音 747-8 Passenger 三视图</a>、D6-58326-3 Rev E 和实机照片，非原厂 CAD。全日空概念涂装参考 747-400D JA8966，汉莎百年涂装参考 D-ABYN，顺丰参考 B-2422 的 747-400F 配色，机体为 747-8F，总统专机使用蓝白概念涂装。航迹云为摄影特效，时段为模拟光照。标志归各权利人所有。</p><button id="glb">导出当前姿态 GLB</button> <button onclick="this.parentElement.close()">返回</button></dialog>
 <script>window.onerror=m=>document.querySelector('output').textContent='加载失败：'+m</script>
 <script src="../three.min.js"></script><script src="exporter.js"></script><script src="emblems.js"></script><script src="geometry.js"></script><script src="underside.js"></script><script src="keel.js"></script><script src="mechanics.js"></script><script src="covers.js"></script><script src="body.js"></script><script src="tail.js"></script><script src="wings.js"></script><script src="engines.js"></script><script src="gear.js"></script><script src="special.js"></script><script src="ana.js"></script><script src="boeing.js"></script><script src="paint.js"></script><script src="photography.js"></script><script src="environments.js"></script><script src="pictograms.js"></script><script src="actions.js"></script><script src="viewer.js"></script><script src="attitude.js"></script><script src="dimensions.js"></script>
 </body></html>

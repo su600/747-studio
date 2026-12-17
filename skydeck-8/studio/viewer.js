@@ -15,7 +15,7 @@ const stance={open:group('Open wells',aircraft),closed:group('Closed doors',airc
 stance.closed.visible=false;
 let motion,photo,timeSlot=2,trails=false,frameDelta=0;
 const skies=[['#787d9c','#ffd9ad','#bbabb1'],['#86b5df','#e2eef5','#c9d5da'],['#aec3d6','#f6f8f9','#d7dfe5'],['#5b6286','#ffc088','#9a766a'],['#0c1734','#485e87','#1b2a43']];
-function timeTo(i){timeSlot=i;$('#time').selectedIndex=i;studioIcons.time(i);night=i===4;document.body.classList.toggle('night',night);document.body.style.background=`linear-gradient(180deg,${skies[i][0]},${skies[i][1]} 54%,${skies[i][2]})`;photo.setTime(i);renderer.shadowMap.needsUpdate=true;invalidate()}
+function timeTo(i){timeSlot=i;studioIcons.time(i);night=i===4;document.body.classList.toggle('night',night);document.body.style.background=`linear-gradient(180deg,${skies[i][0]},${skies[i][1]} 54%,${skies[i][2]})`;photo.setTime(i);renderer.shadowMap.needsUpdate=true;invalidate()}
 const key=new T.DirectionalLight(0xfff5e3,1.94),fill=new T.HemisphereLight(0xf1f7ff,0xc8d2e2,1.21),rim=new T.DirectionalLight(0xd9edff,1.04);
 key.target.position.copy(centerOf);key.position.set(-54,96,5);rim.position.set(35,30,62);key.castShadow=true;
 Object.assign(key.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:4,far:206});key.shadow.mapSize.set(2048,2048);key.shadow.bias=-.00038;key.shadow.normalBias=.074;
@@ -42,7 +42,35 @@ const presets=[
  ['机鼻侧影',-90,0,0,6.35,5.52,13.35,1],['机鼻俯视',90,90,0,5.6,5.52,13.35,1],['风挡斜视',-143,8,-.25,7.35,4.675,11.9],
  ['飞行',-132,21,0,6,36,97],['收放轮',-133,-34,-.7,2.4,37.6,18.4],['翼面',-21,31,-14,4,41,31],['反推',-68,4,-11.95,3.2,30.54,12],['客门',-104,4,-2.78,6,9.5,6.4],['上层门',-96,23,-2,8.5,15.35,6.2],['货舱',108,-5,2.77,4,13.3,9.2],['机头正面',180,0,0,6.02,5,12.9,1],['扰流板',-30,8,-14,5,40,25]];
 function mark(selector,index){all(selector).forEach((b,i)=>{b.classList.toggle('on',i===index);b.setAttribute('aria-pressed',String(i===index))})}
-function select(i){mode=i;const [,a,e,x,y,z]=presets[i];az=a*rad;el=e*rad;target.set(x,y,z);zoom=1;mark('footer button',quickViews.indexOf(i===24?0:i));stopSpin();invalidate()}
+// Animate the visible frame, not just the camera position. Zoom remains
+// continuous when a perspective view changes to an orthographic profile.
+let flight=null,perspective=1;
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+function framing(i){
+ const base=presets[i][6],height=i===3?102:i===8?91:i===9?55:i<=2||i===10||i===11?39:i===13?8.4:i===19||i===24?45:i===31?10.8:base*.65;
+ return Math.max(base*innerHeight/innerWidth,height)*(innerWidth<=640?1.03:1);
+}
+function select(i,duration=0){
+ const [,a,e,x,y,z]=presets[i],endAz=i===3?0:a*rad,endEl=e*rad,endTarget=V(x,y,z),endProjection=presets[i][7]?0:1;
+ const span=framing(mode)/zoom;
+ mode=i;stopSpin();flight=null;
+ if(ready&&duration&&!reduceMotion.matches){
+  const delta=endAz-az;
+  flight={start:performance.now(),duration,az,turn:Math.atan2(Math.sin(delta),Math.cos(delta)),el,endEl,origin:target.clone(),endTarget,span,perspective,endProjection};
+  zoom=framing(i)/span;
+ }else{az=endAz;el=endEl;target.copy(endTarget);zoom=1;perspective=endProjection}
+ mark('footer button',quickViews.indexOf(i===24?0:i));invalidate();
+}
+function advanceFlight(now){
+ const f=flight;if(!f)return;
+ const t=smooth((now-f.start)/f.duration),end=framing(mode);
+ az=f.az+t*f.turn;el=mix(f.el,f.endEl,t);target.lerpVectors(f.origin,f.endTarget,t);
+ // Pull back slightly on long trips between two details to clear the airframe.
+ const arc=Math.max(0,f.origin.distanceTo(f.endTarget)-Math.max(end,f.span)*.55);
+ zoom=end/(f.span*Math.pow(end/f.span,t)+4*t*(1-t)*arc);
+ perspective=mix(f.perspective,f.endProjection,t);
+ if(t>=1){zoom=1;flight=null}invalidate();
+}
 function setPaint(i){
  if((i===4)!==(activePaint===4)){
   motion.stopDemo();const r=motion.rig;r.channels.length=0;occlusionSets.length=0;
@@ -55,9 +83,10 @@ function setPaint(i){
  activePaint=i;$('#brandName').textContent=brandNames[i];$('#brandToggle img').src=brandLogos[i];document.body.classList.toggle('freight',i===4);all('.brand-option').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));$('#brandOptions').hidden=true;$('#brandToggle').setAttribute('aria-expanded','false');
  repaint(i,Math.min(8192,renderer.capabilities.maxTextureSize));$('#caption b').innerText=['AIR CHINA   /   B-2485','LUFTHANSA   /   D-ABYA','VC-25B   /   2023 蓝白构想','LUFTHANSA 100   /   D-ABYN','SF AIRLINES   /   747-8F · B-2422 配色','ANA   /   747-8I 概念涂装','BOEING   /   747-8I · SUNRISE'][i];invalidate()}
 function redraw(){
- if(!ready)return;const aspect=innerWidth/innerHeight,base=presets[mode][6],height=mode===3?102:mode===8?91:mode===9?55:mode<=2||mode===10||mode===11?39:mode===13?8.4:mode===19||mode===24?45:mode===31?10.8:base*.65;
- let scale=Math.max(base/aspect,height)*(innerWidth<=640?1.03:1)/zoom;
- camera=presets[mode][7]?ortho:cam;dist=camera===ortho?Math.max(155,110/zoom):scale/(2*Math.tan(cam.fov*rad*.5));
+ if(!ready)return;const aspect=innerWidth/innerHeight,scale=framing(mode)/zoom;
+ camera=perspective<.001?ortho:cam;
+ dist=camera===ortho?Math.max(155,110/zoom):Math.min(6000,scale/(2*Math.tan(15.5*rad)*perspective));
+ if(camera===cam)cam.fov=2*Math.atan(scale/(2*dist))/rad;
  if(camera===ortho){ortho.right=scale*aspect/2;ortho.left=-ortho.right;ortho.top=scale/2;ortho.bottom=-ortho.top}else cam.aspect=aspect;
  const aim=target.clone().applyQuaternion(aircraft.quaternion).add(aircraft.position);
  camera.position.set(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el)).multiplyScalar(dist).add(aim);
@@ -72,6 +101,7 @@ let previous=0,skyElapsed=0;
 function animate(now){
  const dt=Math.min(.12,Math.max(0,(now-previous)/1000));previous=now;
  if(!motion.locked){
+  advanceFlight(now);
   if(spin&&!motion.paused){az+=dt*.22;dirty=true}
   attitude.update(dt);
   if(motion.update(dt))dirty=true;
@@ -83,8 +113,33 @@ function animate(now){
 }
 function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio,2,2800/innerWidth,2200/innerHeight));renderer.setSize(innerWidth,innerHeight);invalidate()}
 function stopSpin(){spin=false;$('#spin').setAttribute('aria-pressed','false')}
-$('#spin').onclick=()=>{if(spin)return stopSpin();if(![0,9,11,24].includes(mode))select(motion.location>1?24:0);spin=true;$('#spin').setAttribute('aria-pressed','true')};
-$('#time').onchange=e=>{if(ready)timeTo(e.target.selectedIndex)};
+$('#spin').onclick=()=>{if(spin)return stopSpin();flight=null;if(![0,9,11,24].includes(mode))select(motion.location>1?24:0);spin=true;$('#spin').setAttribute('aria-pressed','true')};
+const timeButton=$('#time'),timeChoices=$('#timeChoices');
+function positionTime(){
+ if(timeChoices.hidden)return;
+ const r=timeButton.getBoundingClientRect(),rail=$('#photoRail').getBoundingClientRect();
+ const top=Math.min(r.top-5,innerHeight-timeChoices.offsetHeight-8);
+ timeChoices.style.top=Math.max(8,top)+'px';timeChoices.style.left=(rail.right+9)+'px';
+}
+function closeTime(restore=false){
+ timeChoices.hidden=true;timeButton.setAttribute('aria-expanded','false');
+ if(restore)timeButton.focus({preventScroll:true});
+}
+timeButton.onclick=()=>{
+ if(!ready)return;if(!timeChoices.hidden)return closeTime();
+ motion.menu('');$('#brandOptions').hidden=true;$('#brandToggle').setAttribute('aria-expanded','false');
+ timeChoices.hidden=false;timeButton.setAttribute('aria-expanded','true');positionTime();
+ timeChoices.children[timeSlot].focus({preventScroll:true});
+};
+timeChoices.onclick=e=>{const b=e.target.closest('[data-time]');if(!b)return;timeTo(Number(b.dataset.time));closeTime(true)};
+timeChoices.onkeydown=e=>{
+ const i=Number(e.target.dataset.time),n=timeChoices.children.length;
+ const j={ArrowUp:(i+n-1)%n,ArrowDown:(i+1)%n,Home:0,End:n-1}[e.key];
+ if(j!==undefined){e.preventDefault();e.stopPropagation();timeChoices.children[j].focus()}
+};
+for(const event of ['pointerdown','focusin'])document.addEventListener(event,e=>{if(!timeChoices.hidden&&!e.target.closest('#time,#timeChoices'))closeTime()});
+document.addEventListener('keydown',e=>{if(!timeChoices.hidden&&['Escape','KeyM','KeyH'].includes(e.code))closeTime(e.key==='Escape')});
+window.addEventListener('resize',positionTime);$('#photoRail').addEventListener('scroll',positionTime);
 function syncTrails(){
  const runway=motion.location===1, enabled=trails&&!runway,button=$('#trails');
  photo.setTrails(enabled);button.disabled=runway;button.classList.toggle('on',enabled);
@@ -93,7 +148,17 @@ function syncTrails(){
 $('#trails').onclick=()=>{if(!ready||motion.location===1)return;trails=!trails;syncTrails()};
 $('#clean').onclick=()=>{motion.menu('');document.body.classList.toggle('clean');invalidate()};$('#info').onclick=()=>$('dialog').showModal();
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000)}
-$('#shot').onclick=()=>{redraw();const c=document.createElement('canvas');c.width=canvas.width;c.height=canvas.height;let ctx=c.getContext('2d'),grad=ctx.createLinearGradient(0,0,0,c.height);skies[timeSlot].forEach((s,i)=>grad.addColorStop([0,.54,1][i],s));ctx.fillStyle=grad;ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(canvas,0,0);ctx.globalCompositeOperation='overlay';ctx.globalAlpha=.034;ctx.fillStyle=ctx.createPattern(grain,'repeat');ctx.fillRect(0,0,c.width,c.height);c.toBlob(b=>download(b,`747-8_${activePaint}_${mode}.png`))};
+let previewTimer;
+function previewPhoto(source){
+ const frame=$('#snapshot'),image=document.createElement('canvas');
+ const factor=Math.min(1,960/Math.max(source.width,source.height));
+ image.width=Math.round(source.width*factor);image.height=Math.round(source.height*factor);
+ image.getContext('2d').drawImage(source,0,0,image.width,image.height);
+ frame.replaceChildren(image);frame.hidden=false;
+ for(const a of frame.getAnimations?.()||[])a.currentTime=0;
+ clearTimeout(previewTimer);previewTimer=setTimeout(()=>{frame.hidden=true;frame.replaceChildren()},2000);
+}
+$('#shot').onclick=()=>{redraw();const c=document.createElement('canvas');c.width=canvas.width;c.height=canvas.height;let ctx=c.getContext('2d'),grad=ctx.createLinearGradient(0,0,0,c.height);skies[timeSlot].forEach((s,i)=>grad.addColorStop([0,.54,1][i],s));ctx.fillStyle=grad;ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(canvas,0,0);ctx.globalCompositeOperation='overlay';ctx.globalAlpha=.034;ctx.fillStyle=ctx.createPattern(grain,'repeat');ctx.fillRect(0,0,c.width,c.height);previewPhoto(c);const name=`747-8_${activePaint}_${mode}.png`;c.toBlob(b=>{if(b)download(b,name);else alert('无法生成照片，请稍后重试。')})};
 async function exportModel(){
  const copy=group('747-8'),baked=[];aircraft.updateMatrixWorld(true);
  aircraft.traverseVisible(o=>{if(!o.isMesh)return;let g=o.geometry;
@@ -105,20 +170,50 @@ async function exportModel(){
 }
 const TExporter=window.GLTFExporter;
 $('#glb').onclick=async function(){motion.lock(true);this.disabled=true;this.textContent='正在打包…';try{const bytes=await exportModel();download(new Blob([bytes],{type:'model/gltf-binary'}),['B-2485','D-ABYA','Blue-concept','D-ABYN','SF-747-8F-concept','ANA-747-8I-concept','Boeing-747-8I-Sunrise'][activePaint]+(stance.closed.visible?'-gear-up':'')+'.glb')}catch(e){alert(e.message)}finally{motion.lock(false);this.disabled=false;this.textContent='导出当前姿态 GLB'}};
-const drag=new Map();let moved=0;canvas.oncontextmenu=e=>e.preventDefault();
-canvas.onpointerdown=e=>{if(!ready)return;document.activeElement?.blur?.();stopSpin();moved=0;canvas.setPointerCapture(e.pointerId);drag.set(e.pointerId,[e.clientX,e.clientY])};
+const drag=new Map();let moved=0,pair=null,gestureFrame=0,ignoreRemaining=false;
+canvas.oncontextmenu=e=>e.preventDefault();
+function pairState(){
+ const [a,b]=drag.values();return {x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,gap:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))};
+}
+// Sample both touches together. Lock the dominant gesture until release so
+// that uneven finger motion cannot add accidental pan to a pinch (or vice versa).
+function applyPair(){
+ gestureFrame=0;if(!pair||drag.size!==2)return;
+ const now=pairState(),prev=pair.last,dx=now.x-prev.x,dy=now.y-prev.y;
+ if(!pair.kind){
+  const travel=Math.hypot(dx,dy),spread=Math.abs(now.gap-prev.gap)/2;
+  if(Math.max(travel,spread)<6)return;
+  pair.kind=spread>travel?'zoom':'pan';
+ }
+ if(pair.kind==='zoom')dolly(now.gap/prev.gap);else pan(dx,dy);
+ pair.last=now;invalidate();
+}
+canvas.onpointerdown=e=>{
+ if(!ready||drag.size>=2)return;
+ document.activeElement?.blur?.();stopSpin();flight=null;
+ if(!drag.size){moved=0;ignoreRemaining=false}
+ canvas.setPointerCapture(e.pointerId);drag.set(e.pointerId,[e.clientX,e.clientY]);
+ if(drag.size===2){pair={last:pairState(),kind:null};moved=10}
+};
 function pan(dx,dy){let k=(camera===ortho?ortho.top:dist*Math.tan(cam.fov*rad*.5))*2/innerHeight;const q=aircraft.quaternion.clone().invert().multiply(camera.quaternion);target.add(V(-dx*k,dy*k,0).applyQuaternion(q))}
 function dolly(f){zoom=Math.max(.18,Math.min(zoom*f,mode<=3?35:10));invalidate()}
 canvas.onpointermove=e=>{let p=drag.get(e.pointerId);if(!p)return;let x=e.clientX,y=e.clientY,dx=x-p[0],dy=y-p[1];moved+=Math.abs(dx)+Math.abs(dy);
- if(drag.size===2){let q=[...drag.values()].find(k=>k!==p);dolly(Math.hypot(x-q[0],y-q[1])/Math.max(1,Math.hypot(p[0]-q[0],p[1]-q[1])));pan(dx*.5,dy*.5)}
- else if(e.buttons!==1||e.shiftKey)pan(dx,dy);else{az-=dx*.006;el=Math.max(-1.569,Math.min(1.569,el+dy*.006))}
- drag.set(e.pointerId,[x,y]);invalidate()};
-canvas.onlostpointercapture=e=>drag.delete(e.pointerId);canvas.onpointerup=()=>{if(moved<4)document.body.classList.remove('clean')};canvas.onwheel=e=>{e.preventDefault();stopSpin();dolly(Math.exp(-.001*e.deltaY))};
+ drag.set(e.pointerId,[x,y]);
+ if(drag.size===2){if(!gestureFrame)gestureFrame=requestAnimationFrame(applyPair);return}
+ if(ignoreRemaining)return;
+ if(e.buttons!==1||e.shiftKey)pan(dx,dy);else{az-=dx*.006;el=Math.max(-1.569,Math.min(1.569,el+dy*.006))}
+ invalidate()};
+canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{
+ if(!drag.has(e.pointerId))return;
+ if(pair){cancelAnimationFrame(gestureFrame);if(e.type==='pointerup')applyPair();gestureFrame=0;pair=null;ignoreRemaining=true}
+ drag.delete(e.pointerId);if(e.type==='pointerup'&&moved<4)document.body.classList.remove('clean');
+};
+canvas.onwheel=e=>{e.preventDefault();stopSpin();flight=null;dolly(Math.exp(-.001*e.deltaY))};
 canvas.ondblclick=e=>{const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight),camera);const candidates=[];aircraft.traverseVisible(o=>{if(o.isMesh)candidates.push(o)});const hit=ray.intersectObjects(candidates,false)[0];if(hit){target.copy(aircraft.worldToLocal(hit.point.clone()));dolly(2.7)}else select(mode)};
-window.onkeydown=e=>{if(!ready||$('dialog').open||e.ctrlKey||e.metaKey)return;if(e.key==='Escape'){document.body.classList.remove('clean');motion.menu('')}if(e.code==='KeyH')$('#clean').click();if(e.code==='KeyG'&&!e.repeat)motion.toggle('gear');if(e.code==='KeyM'&&!e.repeat)$('#ops').click();if(e.code==='KeyN'&&!e.repeat)select(mode===31?21:mode===21||mode===22?mode+1:31);if(e.code==='KeyB'&&!e.repeat)select(mode>=14&&mode<20?mode+1:14);if(/^[1-5]$/.test(e.key)&&e.target.tagName!=='SELECT')select(quickViews[+e.key-1])};
+window.onkeydown=e=>{if(!ready||$('dialog').open||e.ctrlKey||e.metaKey)return;if(e.key==='Escape'){document.body.classList.remove('clean');motion.menu('')}if(e.code==='KeyH')$('#clean').click();if(e.code==='KeyG'&&!e.repeat)motion.toggle('gear');if(e.code==='KeyM'&&!e.repeat)$('#ops').click();if(e.code==='KeyN'&&!e.repeat)select(mode===31?21:mode===21||mode===22?mode+1:31);if(e.code==='KeyB'&&!e.repeat)select(mode>=14&&mode<20?mode+1:14);if(/^[1-5]$/.test(e.key)&&e.target.tagName!=='SELECT')select(quickViews[+e.key-1],500)};
 async function init(){
  resize();window.onresize=resize;studio();await logos();motion=controls();stance.rig=motion.rig;motion.rig.surfaceDoors=true;
- quickViews.forEach((id,i)=>{const b=document.createElement('button');b.textContent=presets[id][0];b.setAttribute('aria-keyshortcuts',String(i+1));b.onclick=()=>select(id);$('footer').append(b)});
+ quickViews.forEach((id,i)=>{const b=document.createElement('button');b.innerHTML=studioIcons.view(i)+`<span>${presets[id][0]}</span>`;b.setAttribute('aria-keyshortcuts',String(i+1));b.onclick=()=>select(id,500);$('footer').append(b)});
  brandNames=['中国国航','汉莎航空','总统专机构想','汉莎百年 · D-ABYN','顺丰货机 · 747-8F','全日空 · ANA','波音原厂 · Sunrise'];
  const blueMark='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="#101e43" d="M0 0h64v64H0z"/><circle cx="32" cy="32" r="24" fill="none" stroke="#d7b25e" stroke-width="3"/><path fill="#d7b25e" d="m32 8 5 17 18-3-14 11 8 16-17-9-17 9 8-16L9 22l18 3z"/></svg>');
  const sfMarkIcon='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#18202b"/><path d="M30 7a25 25 0 0 0-22 25M34 57a25 25 0 0 0 22-25" fill="none" stroke="white" stroke-width="5"/><text x="14" y="41" font-size="25" font-family="Arial" font-weight="bold" fill="white">SF</text><circle cx="47" cy="21" r="4" fill="#e92739"/></svg>');
