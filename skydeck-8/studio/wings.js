@@ -440,11 +440,12 @@ function addWings(K) {
       const p = point(side, x, 0.996, true, 0.006);
       rod([p[0], p[1], p[2]], [p[0] + side * 0.10, p[1] + 0.015, p[2] + 0.45], 0.012, wickMat);
     }
-    // Navigation light lenses sit at the outboard leading corner; white aft
-    // position lights are separate, small, and non-projecting.
+    // Physical lenses remain in the model; the viewer draws steady position halos.
     let p = point(side, 34.08, 0.045, true, 0.012);
     ellipsoid(p[0], p[1], p[2], 0.105, 0.058, 0.16, side < 0 ? redLamp : greenLamp);
+    K.positionLamp?.(plane,[p[0]+side*.07,p[1]+.045,p[2]-.10],side,false);
     p = point(side, 34.08, 0.94, true, 0.01);
     ellipsoid(p[0], p[1], p[2], 0.075, 0.042, 0.075, whiteLamp);
+    K.positionLamp?.(plane,[p[0]+side*.045,p[1]+.036,p[2]+.065],side,true);
   }
 }

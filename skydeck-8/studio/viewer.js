@@ -94,6 +94,34 @@ function setPaint(i){
  }
  activePaint=i;$('#brandName').textContent=brandNames[i];$('#brandToggle img').src=brandLogos[i];document.body.classList.toggle('freight',i===4);all('.brand-option').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));$('#brandOptions').hidden=true;$('#brandToggle').setAttribute('aria-expanded','false');
  repaint(i,Math.min(8192,renderer.capabilities.maxTextureSize));$('#caption b').innerText=['AIR CHINA   /   B-2485','LUFTHANSA   /   D-ABYA','VC-25B   /   2023 蓝白构想','LUFTHANSA 100   /   D-ABYN','SF AIRLINES   /   747-8F · B-2422 配色','ANA   /   747-8I 概念涂装','BOEING   /   747-8I · SUNRISE'][i];invalidate()}
+const positionLamps=[],lampView=new T.Vector3(),lampRotation=new T.Quaternion();
+let lampGlow;
+function positionLamp(parent,p,side,aft){
+ if(!lampGlow){
+  const c=document.createElement('canvas');c.width=c.height=64;
+  const ctx=c.getContext('2d'),g=ctx.createRadialGradient(32,32,0,32,32,32);
+  for(const [r,a] of [[0,1],[.12,.99],[.23,.7],[.42,.24],[.70,.045],[1,0]])g.addColorStop(r,`rgba(255,255,255,${a})`);
+  ctx.fillStyle=g;ctx.fillRect(0,0,64,64);lampGlow=new T.CanvasTexture(c);
+ }
+ const color=aft?0xfff6e8:side<0?0xff2618:0x26ff85;
+ const glow=new T.Sprite(new T.SpriteMaterial({map:lampGlow,color,depthWrite:false,toneMapped:false}));
+ glow.name=aft?'Aft white position light':side<0?'Port red position light':'Starboard green position light';
+ glow.position.fromArray(p);parent.add(glow);positionLamps.push({glow,side,aft});
+}
+function updatePositionLamps(camera,frameMetres){
+ if(camera.isOrthographicCamera){
+  camera.getWorldDirection(lampView).negate().applyQuaternion(lampRotation.copy(aircraft.quaternion).invert());
+ }else aircraft.worldToLocal(lampView.copy(camera.position));
+ const size=Math.max(.31,frameMetres*(night?11:8)/Math.max(1,canvas.clientHeight));
+ // Use the wing pair's centreline so both colours remain readable head-on.
+ const x=lampView.x,z=lampView.z-(camera.isOrthographicCamera?0:44);
+ for(const {glow,side,aft} of positionLamps){
+  const angle=Math.atan2(aft?Math.abs(x):x*side,aft?z:-z)/rad;
+  // Fade at sector edges so the lights do not pop during a turntable orbit.
+  const weight=smooth((angle+5)/10)*smooth(((aft?75:115)-angle)/10);
+  glow.visible=weight>.001;glow.material.opacity=weight*(night?1:.86);glow.scale.set(size,size,1);
+ }
+}
 function redraw(){
  if(!ready)return;const aspect=innerWidth/innerHeight,scale=framing(mode)/zoom;
  camera=perspective<.001?ortho:cam;
@@ -103,6 +131,7 @@ function redraw(){
  const aim=target.clone().applyQuaternion(aircraft.quaternion).add(aircraft.position);
  camera.position.set(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el)).multiplyScalar(dist).add(aim);
  camera.up.set(0,1,0);if(Math.abs(el)>1.5707)camera.up.set(0,0,-1);if(el< -1.5707)camera.up.set(-1,0,0);if(mode===22&&el>1.5707)camera.up.set(1,0,0);camera.lookAt(aim);camera.updateProjectionMatrix();
+ updatePositionLamps(camera,scale);
  photo.update(frameDelta,camera,motion.location);frameDelta=0;
  camera.clearViewOffset();
  ground.visible=aircraft.quaternion.w===1&&!motion.location&&!stance.closed.visible&&el>.007&&camera.position.y>0&&mode!==3;
@@ -280,8 +309,9 @@ async function init(){
  startViewer();
 }
 function assemble(freighter){
+ for(const {glow} of positionLamps)glow.material.dispose();positionLamps.length=0;
  for(const [name,make] of [['Gear',addGear],['Fuselage',g=>addBody(g,shell,motion.rig,freighter)],['Empennage',g=>addTail(g,fin)],['Wing',addWings],['GEnx-2B',addEngines]]){
-   const plane=group(name,aircraft);sectionLayers.set(plane,stance);if(name==='Fuselage'||name==='Empennage')make(plane);else make({...motion.rig,freighter,plane,gear:plane,paint:name==='GEnx-2B'?cowling:paint,metal,navy});batch(plane);
+   const plane=group(name,aircraft);sectionLayers.set(plane,stance);if(name==='Fuselage'||name==='Empennage')make(plane);else make({...motion.rig,freighter,plane,gear:plane,paint:name==='GEnx-2B'?cowling:paint,metal,navy,positionLamp});batch(plane);
    if(name==='Fuselage'||name==='Wing')shadeUnderside(plane,shell);
  }
  motion.rig.finish();for(const {node} of motion.rig.channels)shadeUnderside(node,shell);motion.update(0);batch(stance.open);batch(stance.closed);shadeUnderside(stance.closed,shell);
