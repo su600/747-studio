@@ -61,7 +61,7 @@ function buildEnvironments(scene, renderer) {
   }
   function groundTexture(kind) {
     const [c, x] = canvas(2048, 2048), rnd = random(9127 + kind);
-    const base = {1:'#737e70', 2:'#a9c5d3', 3:'#287f94', 4:'#758778', 5:'#829b62'}[kind];
+    const base = {1:'#737e70', 2:'#a9c5d3', 3:'#15396e', 4:'#758778', 5:'#829b62'}[kind];
     x.fillStyle = base; x.fillRect(0, 0, 2048, 2048);
     if (kind === 2) {
       // A dense deck of cloud, with blue-grey hollows and soft sunlit tops.
@@ -76,16 +76,16 @@ function buildEnvironments(scene, renderer) {
         }
       }
     } else if (kind === 3) {
-      // Painted shallow-water shelves and irregular islands.
+      // Deep-blue open water with softer blue ripples and brighter island shallows.
       for (let i = 0; i < 1800; i++) {
-        cloud(x, rnd()*2048, rnd()*2048, 12+rnd()*65, 2+rnd()*9, '#b7eee8', .035);
+        cloud(x, rnd()*2048, rnd()*2048, 12+rnd()*65, 2+rnd()*9, '#83b6e4', .035);
       }
       for (let i = 0; i < 20; i++) {
         // Two islands frame the viewer's usual forward oblique view; the rest extend the archipelago.
         const px = i===0 ? 1125 : i===1 ? 1260 : 140+rnd()*1768;
         const py = i===0 ? 1110 : i===1 ? 1200 : 140+rnd()*1768;
         const rx = i===0 ? 62 : 24+rnd()*100, ry = i===0 ? 38 : 15+rnd()*62;
-        cloud(x, px, py, rx*2.4, ry*2.4, '#91e7cf', .65);
+        cloud(x, px, py, rx*2.4, ry*2.4, '#65aec9', .65);
         const outline = (scale, color) => {
           x.fillStyle = color; x.beginPath();
           for (let j=0; j<=24; j++) {
