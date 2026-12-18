@@ -137,7 +137,10 @@ function addBody(parent,lacquer,rig=null,freighter=false){
     if(ports.some(p=>Math.abs(z-p)<mainDeck.width/2+.23))continue;
     windowAt(z,mainDeck.row,.281,.376,blanks.includes(i)?'plug':'cabin');
   }
-  const upperRows=freighter?[[9.856,10],[16.395,3]]:[[9.856,10],[16.395,15],[25.539,2]];
+  // 747-8I: 10 windows ahead of the exit on either side. The port stairwell
+  // has two isolated aft windows; the starboard row has 16 continuous windows.
+  const upperRows=freighter?[[9.856,10],[16.395,3]]:
+    h<0?[[9.856,10],[16.395,15],[25.539,2]]:[[9.856,10],[16.395,16]];
   for(const [start,count] of upperRows){
     for(let i=0;i<count;i++)windowAt(start+i*.508,upperDeck.row,.267,.329);
   }
