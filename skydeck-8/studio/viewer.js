@@ -13,7 +13,7 @@ let camera=cam,az,el,dist,mode=0,zoom=1,spin=false,dirty=false,ready=false,night
 const target=V(0,6,38),centerOf=V(0,6,38),rad=PI/180;
 const stance={open:group('Open wells',aircraft),closed:group('Closed doors',aircraft)};
 stance.closed.visible=false;
-let motion,photo,timeSlot=2,trails=false,frameDelta=0;
+let motion,photo,timeSlot=2,trails=false,trailPending=false,frameDelta=0;
 const skies=[['#787d9c','#ffd9ad','#bbabb1'],['#86b5df','#e2eef5','#c9d5da'],['#aec3d6','#f6f8f9','#d7dfe5'],['#5b6286','#ffc088','#9a766a'],['#0c1734','#485e87','#1b2a43']];
 function timeTo(i){timeSlot=i;studioIcons.time(i);night=i===4;document.body.classList.toggle('night',night);document.body.style.background=`linear-gradient(180deg,${skies[i][0]},${skies[i][1]} 54%,${skies[i][2]})`;photo.setTime(i);renderer.shadowMap.needsUpdate=true;invalidate()}
 const key=new T.DirectionalLight(0xfff5e3,1.94),fill=new T.HemisphereLight(0xf1f7ff,0xc8d2e2,1.21),rim=new T.DirectionalLight(0xd9edff,1.04);
@@ -117,6 +117,7 @@ function animate(now){
   if(spin&&!motion.paused){az+=dt*.22;dirty=true}
   attitude.update(dt);
   if(motion.update(dt))dirty=true;
+  if(settleTrailRequest())dirty=true;
   if(!motion.paused&&trails&&motion.location!==1){frameDelta+=dt;dirty=true}
   if(motion.location&&!motion.paused){skyElapsed+=dt;if(skyElapsed>.12){motion.world.update(skyElapsed,camera);skyElapsed=0;dirty=true}}
   if(dirty){dirty=false;redraw()}
@@ -166,11 +167,24 @@ window.visualViewport?.addEventListener('resize',()=>{
 });
 window.addEventListener('resize',positionTime);$('#photoRail').addEventListener('scroll',positionTime);
 function syncTrails(){
- const runway=motion.location===1, enabled=trails&&!runway,button=$('#trails');
+ const runway=motion.location===1;
+ if(runway&&trailPending)trailPending=false;
+ const enabled=trails&&!runway,button=$('#trails');
  photo.setTrails(enabled);button.disabled=runway;button.classList.toggle('on',enabled);
- button.setAttribute('aria-pressed',String(enabled));button.textContent='航迹云 · '+(runway?'跑道停用':enabled?'开':'关');invalidate();
+ button.setAttribute('aria-pressed',String(enabled));
+ button.textContent='航迹云 · '+(runway?'跑道停用':trailPending?'收轮后开启':enabled?'开':'关');invalidate();
 }
-$('#trails').onclick=()=>{if(!ready||motion.location===1)return;trails=!trails;syncTrails()};
+function setTrailMode(on){trailPending=false;trails=!!on;syncTrails()}
+function settleTrailRequest(){
+ if(!trailPending||motion.location===1||motion.s.gear>=.0001)return false;
+ trailPending=false;trails=true;syncTrails();return true;
+}
+$('#trails').onclick=()=>{
+ if(!ready||motion.location===1)return;
+ if(trailPending){trailPending=false;syncTrails();return}
+ if(!trails&&motion.s.gear>.0001){trailPending=true;motion.set('gear',0);syncTrails();return}
+ setTrailMode(!trails);
+};
 $('#clean').onclick=()=>{motion.menu('');document.body.classList.toggle('clean');invalidate()};$('#info').onclick=()=>$('dialog').showModal();
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000)}
 let previewTimer;

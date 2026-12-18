@@ -14,7 +14,13 @@ const attitude=(()=>{
   aircraft.updateMatrixWorld(true);renderer.shadowMap.needsUpdate=true;
   $('#level').title=`俯仰 ${Math.round(pitch)}° / 侧倾 ${Math.round(-bank)}° · 点击回平（0）`;invalidate();
  }
- function sceneChanged(id){pad.hidden=id===1;$('#runwayLock').hidden=id!==1;held.clear();if(id===1){level();pitch=bank=0;apply()}}
+ function sceneChanged(id){
+  pad.hidden=id===1;$('#runwayLock').hidden=id!==1;held.clear();
+  // Airborne scenery uses a modest +2° pitch attitude as its level-cruise pose.
+  // The runway and studio remain geometrically level; this is a display pose,
+  // not a flight-dynamics or flight-path-angle calculation.
+  p=pitch=id>1?2:0;b=bank=0;apply();
+ }
  function update(dt){
   if(!active()){held.clear();return}
   for(const item of held.values()){item.age+=dt;if(item.age>.2)nudge(item.key,dt*14)}

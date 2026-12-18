@@ -19,7 +19,7 @@ function controls(){
  function sceneTo(i){
   if(!ready)return;stopDemo();menu('');if(i!==locationId)photo.resetTrails();world.select(i);locationId=i;const aim=aircraft.localToWorld(target.clone());attitude.sceneChanged(i);target.copy(aircraft.worldToLocal(aim));syncTrails();document.body.classList.toggle('world',i!==0);
   mark('[data-scene]',i);studioIcons.place(i,titles[i]);
-  if(i){targetState.gear=+(i>1);targetState.reverse=0;targetState.thrust=i===1?.12:airborneFan;if(i>1)progress.thrust=s.thrust=airborneFan;targetState.upper=targetState.cargo=0;targetState.doors.fill(0);targetState.flaps=targetState.spoilers=0;pause(false)}
+  if(i){targetState.gear=0;targetState.reverse=0;targetState.thrust=i===1?.12:airborneFan;if(i>1)progress.thrust=s.thrust=airborneFan;targetState.upper=targetState.cargo=0;targetState.doors.fill(0);targetState.flaps=targetState.spoilers=0;pause(false)}
   renderer.shadowMap.needsUpdate=true;sync();invalidate();
  }
  titles.forEach((title,i)=>{let b=document.createElement('button');b.dataset.scene=i;b.innerHTML=`${studioIcons.scene(i)}${title}<span>0${i}</span>`;b.onclick=()=>sceneTo(i);$('#locations').append(b)});mark('[data-scene]',0);
@@ -34,6 +34,7 @@ function controls(){
  }
  function current(k){return k==='doors'?(chosen?targetState.doors[chosen-1]:Math.min(...targetState.doors)):targetState[k]}
  function set(k,v){
+  if(k==='gear'&&v>.001)setTrailMode(false);
   if(k==='doors'){if(chosen)targetState.doors[chosen-1]=v;else targetState.doors.fill(v)}else targetState[k]=v;
   sync();invalidate();
  }

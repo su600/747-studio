@@ -6913,7 +6913,7 @@ function controls(){
  function sceneTo(i){
   if(!ready)return;stopDemo();menu('');if(i!==locationId)photo.resetTrails();world.select(i);locationId=i;const aim=aircraft.localToWorld(target.clone());attitude.sceneChanged(i);target.copy(aircraft.worldToLocal(aim));syncTrails();document.body.classList.toggle('world',i!==0);
   mark('[data-scene]',i);studioIcons.place(i,titles[i]);
-  if(i){targetState.gear=+(i>1);targetState.reverse=0;targetState.thrust=i===1?.12:airborneFan;if(i>1)progress.thrust=s.thrust=airborneFan;targetState.upper=targetState.cargo=0;targetState.doors.fill(0);targetState.flaps=targetState.spoilers=0;pause(false)}
+  if(i){targetState.gear=0;targetState.reverse=0;targetState.thrust=i===1?.12:airborneFan;if(i>1)progress.thrust=s.thrust=airborneFan;targetState.upper=targetState.cargo=0;targetState.doors.fill(0);targetState.flaps=targetState.spoilers=0;pause(false)}
   renderer.shadowMap.needsUpdate=true;sync();invalidate();
  }
  titles.forEach((title,i)=>{let b=document.createElement('button');b.dataset.scene=i;b.innerHTML=`${studioIcons.scene(i)}${title}<span>0${i}</span>`;b.onclick=()=>sceneTo(i);$('#locations').append(b)});mark('[data-scene]',0);
@@ -6928,6 +6928,7 @@ function controls(){
  }
  function current(k){return k==='doors'?(chosen?targetState.doors[chosen-1]:Math.min(...targetState.doors)):targetState[k]}
  function set(k,v){
+  if(k==='gear'&&v>.001)setTrailMode(false);
   if(k==='doors'){if(chosen)targetState.doors[chosen-1]=v;else targetState.doors.fill(v)}else targetState[k]=v;
   sync();invalidate();
  }
@@ -7002,7 +7003,7 @@ let camera=cam,az,el,dist,mode=0,zoom=1,spin=false,dirty=false,ready=false,night
 const target=V(0,6,38),centerOf=V(0,6,38),rad=PI/180;
 const stance={open:group('Open wells',aircraft),closed:group('Closed doors',aircraft)};
 stance.closed.visible=false;
-let motion,photo,timeSlot=2,trails=false,frameDelta=0;
+let motion,photo,timeSlot=2,trails=false,trailPending=false,frameDelta=0;
 const skies=[['#787d9c','#ffd9ad','#bbabb1'],['#86b5df','#e2eef5','#c9d5da'],['#aec3d6','#f6f8f9','#d7dfe5'],['#5b6286','#ffc088','#9a766a'],['#0c1734','#485e87','#1b2a43']];
 function timeTo(i){timeSlot=i;studioIcons.time(i);night=i===4;document.body.classList.toggle('night',night);document.body.style.background=`linear-gradient(180deg,${skies[i][0]},${skies[i][1]} 54%,${skies[i][2]})`;photo.setTime(i);renderer.shadowMap.needsUpdate=true;invalidate()}
 const key=new T.DirectionalLight(0xfff5e3,1.94),fill=new T.HemisphereLight(0xf1f7ff,0xc8d2e2,1.21),rim=new T.DirectionalLight(0xd9edff,1.04);
@@ -7106,6 +7107,7 @@ function animate(now){
   if(spin&&!motion.paused){az+=dt*.22;dirty=true}
   attitude.update(dt);
   if(motion.update(dt))dirty=true;
+  if(settleTrailRequest())dirty=true;
   if(!motion.paused&&trails&&motion.location!==1){frameDelta+=dt;dirty=true}
   if(motion.location&&!motion.paused){skyElapsed+=dt;if(skyElapsed>.12){motion.world.update(skyElapsed,camera);skyElapsed=0;dirty=true}}
   if(dirty){dirty=false;redraw()}
@@ -7155,11 +7157,24 @@ window.visualViewport?.addEventListener('resize',()=>{
 });
 window.addEventListener('resize',positionTime);$('#photoRail').addEventListener('scroll',positionTime);
 function syncTrails(){
- const runway=motion.location===1, enabled=trails&&!runway,button=$('#trails');
+ const runway=motion.location===1;
+ if(runway&&trailPending)trailPending=false;
+ const enabled=trails&&!runway,button=$('#trails');
  photo.setTrails(enabled);button.disabled=runway;button.classList.toggle('on',enabled);
- button.setAttribute('aria-pressed',String(enabled));button.textContent='航迹云 · '+(runway?'跑道停用':enabled?'开':'关');invalidate();
+ button.setAttribute('aria-pressed',String(enabled));
+ button.textContent='航迹云 · '+(runway?'跑道停用':trailPending?'收轮后开启':enabled?'开':'关');invalidate();
 }
-$('#trails').onclick=()=>{if(!ready||motion.location===1)return;trails=!trails;syncTrails()};
+function setTrailMode(on){trailPending=false;trails=!!on;syncTrails()}
+function settleTrailRequest(){
+ if(!trailPending||motion.location===1||motion.s.gear>=.0001)return false;
+ trailPending=false;trails=true;syncTrails();return true;
+}
+$('#trails').onclick=()=>{
+ if(!ready||motion.location===1)return;
+ if(trailPending){trailPending=false;syncTrails();return}
+ if(!trails&&motion.s.gear>.0001){trailPending=true;motion.set('gear',0);syncTrails();return}
+ setTrailMode(!trails);
+};
 $('#clean').onclick=()=>{motion.menu('');document.body.classList.toggle('clean');invalidate()};$('#info').onclick=()=>$('dialog').showModal();
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000)}
 let previewTimer;
@@ -7277,7 +7292,13 @@ const attitude=(()=>{
   aircraft.updateMatrixWorld(true);renderer.shadowMap.needsUpdate=true;
   $('#level').title=`俯仰 ${Math.round(pitch)}° / 侧倾 ${Math.round(-bank)}° · 点击回平（0）`;invalidate();
  }
- function sceneChanged(id){pad.hidden=id===1;$('#runwayLock').hidden=id!==1;held.clear();if(id===1){level();pitch=bank=0;apply()}}
+ function sceneChanged(id){
+  pad.hidden=id===1;$('#runwayLock').hidden=id!==1;held.clear();
+  // Airborne scenery uses a modest +2° pitch attitude as its level-cruise pose.
+  // The runway and studio remain geometrically level; this is a display pose,
+  // not a flight-dynamics or flight-path-angle calculation.
+  p=pitch=id>1?2:0;b=bank=0;apply();
+ }
  function update(dt){
   if(!active()){held.clear();return}
   for(const item of held.values()){item.age+=dt;if(item.age>.2)nudge(item.key,dt*14)}
