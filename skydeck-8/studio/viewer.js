@@ -169,20 +169,28 @@ window.addEventListener('resize',positionTime);$('#photoRail').addEventListener(
 function syncTrails(){
  const runway=motion.location===1;
  if(runway&&trailPending)trailPending=false;
- const enabled=trails&&!runway,button=$('#trails');
+ // Gear value 1 means stowed; 0 means down. Never render trails while any
+ // gear remains deployed, even if another control path changed the gear.
+ if(!runway&&trails&&motion.s.gear<.9999){trails=false;trailPending=true;motion.set('gear',1)}
+ const enabled=trails&&!runway&&motion.s.gear>=.9999,button=$('#trails');
  photo.setTrails(enabled);button.disabled=runway;button.classList.toggle('on',enabled);
  button.setAttribute('aria-pressed',String(enabled));
  button.textContent='航迹云 · '+(runway?'跑道停用':trailPending?'收轮后开启':enabled?'开':'关');invalidate();
 }
-function setTrailMode(on){trailPending=false;trails=!!on;syncTrails()}
+function setTrailMode(on){
+ trailPending=false;trails=!!on;
+ if(trails&&motion.location!==1&&motion.s.gear<.9999){
+  trails=false;trailPending=true;motion.set('gear',1);
+ }
+ syncTrails();
+}
 function settleTrailRequest(){
- if(!trailPending||motion.location===1||motion.s.gear>=.0001)return false;
+ if(!trailPending||motion.location===1||motion.s.gear<.9999)return false;
  trailPending=false;trails=true;syncTrails();return true;
 }
 $('#trails').onclick=()=>{
  if(!ready||motion.location===1)return;
  if(trailPending){trailPending=false;syncTrails();return}
- if(!trails&&motion.s.gear>.0001){trailPending=true;motion.set('gear',0);syncTrails();return}
  setTrailMode(!trails);
 };
 $('#clean').onclick=()=>{motion.menu('');document.body.classList.toggle('clean');invalidate()};$('#info').onclick=()=>$('dialog').showModal();
