@@ -90,7 +90,7 @@ function gearWell(parent,surface,stride,u0,u1,v0,v1,roof){
  const layers=sectionLayers.get(parent),nose=roof===3.49,wing=stride!==161;
  const transfer=!wing&&!nose&&roof===3.94;
  // Approximate common-bay headroom for the swept trucks and nose tyres.
- if(nose&&layers?.rig)roof=3.85;
+ if(nose&&layers?.rig)roof=4.35;
  if(transfer)roof=5.7;
  const at=(i,j)=>V().fromBufferAttribute(p,i*stride+j).toArray();
  for(let k=0;k<src.length;k+=3){

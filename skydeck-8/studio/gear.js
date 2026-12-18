@@ -456,8 +456,8 @@ function addGear(K) {
   function noseGear() {
     const z = 7.74, y = 0.561;
     const leg = part('noseLeg', (group, state) =>
-      // This aircraft's nose gear retracts aft, toward the 8.8–11.74 bay.
-      legMotion(group, state, [0, 2.96, 7.64], [1, 0, 0], -1.42, .35), true);
+      // +z is aft: rotate the axle toward the nose into the forward bay.
+      legMotion(group, state, [0, 2.96, 7.64], [1, 0, 0], Math.PI / 2, .65), true);
     if (K.gearParts) K.gearParts.noseLeg = leg;
     target = leg;
     axial(0, y, z, 1.14, 0.072, darkSteel, 20);

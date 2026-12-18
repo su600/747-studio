@@ -40,7 +40,7 @@ function prepare([mesh,name]){
   const a=V().fromBufferAttribute(p,ix?ix.getX(k):k),b=V().fromBufferAttribute(p,ix?ix.getX(k+1):k+1),c=V().fromBufferAttribute(p,ix?ix.getX(k+2):k+2);
   const min=V(Math.min(a.x,b.x,c.x),Math.min(a.y,b.y,c.y),Math.min(a.z,b.z,c.z));
   const max=V(Math.max(a.x,b.x,c.x),Math.max(a.y,b.y,c.y),Math.max(a.z,b.z,c.z));
-  if(max.y<0||min.y>6||max.z<5||min.z>43||min.x>8||max.x< -8)continue;
+  if(max.y<0||min.y>6||max.z<4||min.z>43||min.x>8||max.x< -8)continue;
   const id=tris.push([a,b,c])-1;
   for(let x=Math.floor(min.x/cell);x<=Math.floor(max.x/cell);x++)for(let y=Math.floor(min.y/cell);y<=Math.floor(max.y/cell);y++)for(let z=Math.floor(min.z/cell);z<=Math.floor(max.z/cell);z++){
    const q=key(x,y,z);if(!grid.has(q))grid.set(q,[]);grid.get(q).push(id);
@@ -60,6 +60,8 @@ function intersects(s,a,b){
  return false;
 }
 const results=new Map(),previous=new Map(),tyreHits=new Map(),steps=80,poses=[];
+const noseWheel=wheels.find(w=>w.name==='noseLeg').mesh;
+let lastNoseZ=Infinity;
 // Test sampled vertices against the other tyre's rotational meridian. This is
 // conservative at the flattened contact patch, and is not a swept tyre test.
 function insideTyre(mesh,world){
@@ -76,6 +78,11 @@ function insideTyre(mesh,world){
 for(let step=0;step<=steps;step++){
  const t=step/steps;rig.pose({gear:t,wiper:0,flaps:0,spoilers:0,doors:Array(5).fill(0),upper:0,cargo:0});root.updateMatrixWorld(true);
  poses.push(channels.filter(n=>/Truck$|^noseLeg$|^Cover /.test(n.name)).map(n=>n.matrix.toArray()));
+ const nose=V().setFromMatrixPosition(noseWheel.matrixWorld);
+ assert(nose.z<=lastNoseZ+1e-8,'nose axle must not sweep aft during retraction');
+ if(step===0)assert(Math.abs(nose.z-7.74)<1e-6&&Math.abs(nose.y-.561)<1e-6,'deployed axle station changed');
+ if(step===steps)assert(nose.z<6.606&&nose.y>2.9,'nose axle must finish inside the forward bay');
+ lastNoseZ=nose.z;
  for(const s of targets)s.inv=s.mesh.matrixWorld.clone().invert();
  for(const w of wheels){
   const m=w.mesh,p=m.geometry.attributes.position,center=V().setFromMatrixPosition(m.matrixWorld),old=previous.get(m),current=[];

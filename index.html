@@ -3961,7 +3961,7 @@ function gearWell(parent,surface,stride,u0,u1,v0,v1,roof){
  const layers=sectionLayers.get(parent),nose=roof===3.49,wing=stride!==161;
  const transfer=!wing&&!nose&&roof===3.94;
  // Approximate common-bay headroom for the swept trucks and nose tyres.
- if(nose&&layers?.rig)roof=3.85;
+ if(nose&&layers?.rig)roof=4.35;
  if(transfer)roof=5.7;
  const at=(i,j)=>V().fromBufferAttribute(p,i*stride+j).toArray();
  for(let k=0;k<src.length;k+=3){
@@ -4214,19 +4214,19 @@ function wellLeaves(layers,src,ix,stride,u0,u1,v0,v1,at,mat,side,nose,wing){
  const rig=layers.rig,transfer=!nose&&!wing&&u0===200;
  const along=wing?[v0,v1]:[u0,u1], across=wing?[u0,u1]:[v0,v1];
  const mid=Math.round((across[0]+across[1])/2);
- const span=nose?[[81,94],[94,u1]]:[along];
+ const span=nose?[[u0,81],[81,u1]]:[along];
  // 747-400 AMM 57-43-00 Fig. 2: outboard support fittings, then
  // a second hinge joining the two strut leaves. Angles fitted for this model.
  let wingCarrier;
  for(const [a,b] of span)for(const outer of (nose?[true]:[true,false])){
-  const aft=nose&&a===94, hinge=wing&&!outer?mid:across[+(wing===outer)],edge=nose?v1:wing&&!outer?u0:mid;
+  const noseBay=nose&&a===u0, hinge=wing&&!outer?mid:across[+(wing===outer)],edge=nose?v1:wing&&!outer?u0:mid;
   const pos=(i,j)=>wing?at(j,i):at(i,j),A=pos(a,hinge),B=pos(b,hinge);
   const axis=V(...B).sub(V(...A)).normalize().toArray();
-  const label=(nose?aft?'Nose bay':'Nose strut':wing?'Wing':transfer?'Wheel bay':'Body')+(side<0?' L':' R')+(outer?' outer':' inner');
+  const label=(nose?noseBay?'Nose bay':'Nose strut':wing?'Wing':transfer?'Wheel bay':'Body')+(side<0?' L':' R')+(outer?' outer':' inner');
   const ease=(t,l,r)=>smooth((t-l)/(r-l));
   const leaf=rig.moving('Cover '+label,(node,s)=>{
    const t=s.gear;
-   const swing=transfer?ease(t,.05,.14)*(1-ease(t,.78,1)):aft?ease(t,0,.15)*(1-ease(t,.76,.97)):1-ease(t,nose?.76:wing?.77:.8,nose?.96:1);
+   const swing=transfer?ease(t,.05,.14)*(1-ease(t,.78,1)):noseBay?ease(t,0,.14)*(1-ease(t,.76,.97)):1-ease(t,nose?.76:wing?.77:.8,nose?.96:1);
    if(wing){
     const fold=1-ease(t,.31,.51);
     rig.pivot(node,A,axis,side*(outer?1.67*fold:.54*(1-ease(t,.27,.43))));
@@ -4264,7 +4264,7 @@ function wellLeaves(layers,src,ix,stride,u0,u1,v0,v1,at,mat,side,nose,wing){
    line(leaf,jointMat,.014,seq(M,v=>point(.5,v,-.005)),6);
    line(leaf,bayBeam,.018,seq(M,v=>point(.5,v,.046)),6);
   }
-  if(nose&&!aft)rig.gearParts[side<0?'noseLeft':'noseRight']={leaf,point};
+  if(nose&&!noseBay)rig.gearParts[side<0?'noseLeft':'noseRight']={leaf,point};
  }
 }
 
@@ -4358,17 +4358,22 @@ function addBody(parent,lacquer,rig=null,freighter=false){
   // The moving truck is wider than the old strut-only opening. The static
   // model retains its original pocket; the rig uses a shared, deeper bay.
   gearWell(parent,shellHalf,161,212,221,articulated?138:140,articulated?153:151,articulated?4.65:2.81);
-  gearWell(parent,shellHalf,161,81,articulated?109:94,articulated?148:151,160,3.49);
+  // Preserve the deployed strut opening; add stowage ahead of it, toward the radome.
+  const noseStart=articulated?66:81,noseSplit=81,noseEnd=94,noseRim=articulated?146:151;
+  gearWell(parent,shellHalf,161,noseStart,noseEnd,noseRim,160,3.49);
   // Widen the transfer opening to contain the wing-truck swept envelope.
   if(articulated)gearWell(parent,shellHalf,161,200,212,126,157,3.94);
   mapBelly(parent,shellHalf,h);
   bellyDetails(parent,h);
   const deployed=rig?.gearParts.noseLeg||sectionLayers.get(parent)?.open||parent;
-  const doorLine=(z,t)=>{const [x,y]=section(z,PI*(1-t*(articulated?12:9)/160),.009);return [x*h,y,z]};
-  for(const z of [6.606,8.801,11.74])line(parent,lipMat,.008,seq(10,t=>doorLine(z,t)));
-  line(parent,lipMat,.009,seq(39,t=>doorLine(6.606+t*5.134,1)));
+  const station=i=>74.22*(.5-.5*Math.cos(i*PI/420));
+  const doorLine=(z,t)=>{const [x,y]=section(z,PI*(1-t*(160-noseRim)/160),.009);return [x*h,y,z]};
+  const noseStations=[...new Set([noseStart,noseSplit,noseEnd])].map(station);
+  for(const z of noseStations)line(parent,lipMat,.008,seq(10,t=>doorLine(z,t)));
+  const doorStation=t=>mix(station(noseStart),station(noseEnd),t);
+  line(parent,lipMat,.009,seq(39,t=>doorLine(doorStation(t),1)));
   const closed=sectionLayers.get(parent)?.closed;
-  if(closed)line(closed,lipMat,.008,seq(50,t=>doorLine(6.606+t*5.134,.023)));
+  if(closed)line(closed,lipMat,.008,seq(50,t=>doorLine(doorStation(t),.023)));
   // Two landing lamps inset in each root and twin nose taxi lights.
   const bulb=material(0xf6f2d7,.36,.095,{emissive:0x726543});
   for(const x of [5.1,5.745]){
@@ -6061,8 +6066,8 @@ function addGear(K) {
   function noseGear() {
     const z = 7.74, y = 0.561;
     const leg = part('noseLeg', (group, state) =>
-      // This aircraft's nose gear retracts aft, toward the 8.8–11.74 bay.
-      legMotion(group, state, [0, 2.96, 7.64], [1, 0, 0], -1.42, .35), true);
+      // +z is aft: rotate the axle toward the nose into the forward bay.
+      legMotion(group, state, [0, 2.96, 7.64], [1, 0, 0], Math.PI / 2, .65), true);
     if (K.gearParts) K.gearParts.noseLeg = leg;
     target = leg;
     axial(0, y, z, 1.14, 0.072, darkSteel, 20);

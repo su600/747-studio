@@ -4,19 +4,19 @@ function wellLeaves(layers,src,ix,stride,u0,u1,v0,v1,at,mat,side,nose,wing){
  const rig=layers.rig,transfer=!nose&&!wing&&u0===200;
  const along=wing?[v0,v1]:[u0,u1], across=wing?[u0,u1]:[v0,v1];
  const mid=Math.round((across[0]+across[1])/2);
- const span=nose?[[81,94],[94,u1]]:[along];
+ const span=nose?[[u0,81],[81,u1]]:[along];
  // 747-400 AMM 57-43-00 Fig. 2: outboard support fittings, then
  // a second hinge joining the two strut leaves. Angles fitted for this model.
  let wingCarrier;
  for(const [a,b] of span)for(const outer of (nose?[true]:[true,false])){
-  const aft=nose&&a===94, hinge=wing&&!outer?mid:across[+(wing===outer)],edge=nose?v1:wing&&!outer?u0:mid;
+  const noseBay=nose&&a===u0, hinge=wing&&!outer?mid:across[+(wing===outer)],edge=nose?v1:wing&&!outer?u0:mid;
   const pos=(i,j)=>wing?at(j,i):at(i,j),A=pos(a,hinge),B=pos(b,hinge);
   const axis=V(...B).sub(V(...A)).normalize().toArray();
-  const label=(nose?aft?'Nose bay':'Nose strut':wing?'Wing':transfer?'Wheel bay':'Body')+(side<0?' L':' R')+(outer?' outer':' inner');
+  const label=(nose?noseBay?'Nose bay':'Nose strut':wing?'Wing':transfer?'Wheel bay':'Body')+(side<0?' L':' R')+(outer?' outer':' inner');
   const ease=(t,l,r)=>smooth((t-l)/(r-l));
   const leaf=rig.moving('Cover '+label,(node,s)=>{
    const t=s.gear;
-   const swing=transfer?ease(t,.05,.14)*(1-ease(t,.78,1)):aft?ease(t,0,.15)*(1-ease(t,.76,.97)):1-ease(t,nose?.76:wing?.77:.8,nose?.96:1);
+   const swing=transfer?ease(t,.05,.14)*(1-ease(t,.78,1)):noseBay?ease(t,0,.14)*(1-ease(t,.76,.97)):1-ease(t,nose?.76:wing?.77:.8,nose?.96:1);
    if(wing){
     const fold=1-ease(t,.31,.51);
     rig.pivot(node,A,axis,side*(outer?1.67*fold:.54*(1-ease(t,.27,.43))));
@@ -54,6 +54,6 @@ function wellLeaves(layers,src,ix,stride,u0,u1,v0,v1,at,mat,side,nose,wing){
    line(leaf,jointMat,.014,seq(M,v=>point(.5,v,-.005)),6);
    line(leaf,bayBeam,.018,seq(M,v=>point(.5,v,.046)),6);
   }
-  if(nose&&!aft)rig.gearParts[side<0?'noseLeft':'noseRight']={leaf,point};
+  if(nose&&!noseBay)rig.gearParts[side<0?'noseLeft':'noseRight']={leaf,point};
  }
 }

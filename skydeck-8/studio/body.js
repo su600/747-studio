@@ -87,17 +87,22 @@ function addBody(parent,lacquer,rig=null,freighter=false){
   // The moving truck is wider than the old strut-only opening. The static
   // model retains its original pocket; the rig uses a shared, deeper bay.
   gearWell(parent,shellHalf,161,212,221,articulated?138:140,articulated?153:151,articulated?4.65:2.81);
-  gearWell(parent,shellHalf,161,81,articulated?109:94,articulated?148:151,160,3.49);
+  // Preserve the deployed strut opening; add stowage ahead of it, toward the radome.
+  const noseStart=articulated?66:81,noseSplit=81,noseEnd=94,noseRim=articulated?146:151;
+  gearWell(parent,shellHalf,161,noseStart,noseEnd,noseRim,160,3.49);
   // Widen the transfer opening to contain the wing-truck swept envelope.
   if(articulated)gearWell(parent,shellHalf,161,200,212,126,157,3.94);
   mapBelly(parent,shellHalf,h);
   bellyDetails(parent,h);
   const deployed=rig?.gearParts.noseLeg||sectionLayers.get(parent)?.open||parent;
-  const doorLine=(z,t)=>{const [x,y]=section(z,PI*(1-t*(articulated?12:9)/160),.009);return [x*h,y,z]};
-  for(const z of [6.606,8.801,11.74])line(parent,lipMat,.008,seq(10,t=>doorLine(z,t)));
-  line(parent,lipMat,.009,seq(39,t=>doorLine(6.606+t*5.134,1)));
+  const station=i=>74.22*(.5-.5*Math.cos(i*PI/420));
+  const doorLine=(z,t)=>{const [x,y]=section(z,PI*(1-t*(160-noseRim)/160),.009);return [x*h,y,z]};
+  const noseStations=[...new Set([noseStart,noseSplit,noseEnd])].map(station);
+  for(const z of noseStations)line(parent,lipMat,.008,seq(10,t=>doorLine(z,t)));
+  const doorStation=t=>mix(station(noseStart),station(noseEnd),t);
+  line(parent,lipMat,.009,seq(39,t=>doorLine(doorStation(t),1)));
   const closed=sectionLayers.get(parent)?.closed;
-  if(closed)line(closed,lipMat,.008,seq(50,t=>doorLine(6.606+t*5.134,.023)));
+  if(closed)line(closed,lipMat,.008,seq(50,t=>doorLine(doorStation(t),.023)));
   // Two landing lamps inset in each root and twin nose taxi lights.
   const bulb=material(0xf6f2d7,.36,.095,{emissive:0x726543});
   for(const x of [5.1,5.745]){
