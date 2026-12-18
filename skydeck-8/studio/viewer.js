@@ -289,6 +289,11 @@ function assemble(freighter){
  renderer.shadowMap.needsUpdate=true;
 }
 function startViewer(){
- select(location.hash==='#belly'?14:location.hash==='#nose'?21:location.hash==='#front'?31:0);setPaint(0);ready=true;if(location.hash==='#actions')motion.menu('actions');if(location.hash==='#scenes')motion.menu('locations');redraw();$('output').textContent='';window.loaded=true;requestAnimationFrame(animate);
+  const hash=location.hash;
+ select(hash==='#belly'?14:hash==='#nose'?21:hash==='#front'?31:0);
+ setPaint(0);ready=true;
+ if(!hash)$('#spin').click();
+ if(hash==='#actions')motion.menu('actions');if(hash==='#scenes')motion.menu('locations');
+ redraw();$('output').textContent='';window.loaded=true;requestAnimationFrame(animate);
 }
 init().catch(e=>{$('output').textContent=e.message;console.error(e.stack)});

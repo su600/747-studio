@@ -5,6 +5,8 @@ const assert=require('node:assert/strict'),path=require('node:path');
  try{
   const page=await browser.newPage({viewport:{width:430,height:860},hasTouch:true});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  // This test advances motion explicitly; avoid the live WebGL loop racing it.
+  await page.addInitScript(()=>{window.requestAnimationFrame=()=>1});
   await page.goto('file://'+path.resolve(__dirname,'../../index.html'));
   await page.waitForFunction(()=>window.loaded,null,{polling:100,timeout:70000});
   await page.evaluate(()=>{

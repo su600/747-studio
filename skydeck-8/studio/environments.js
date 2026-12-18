@@ -136,25 +136,50 @@ function buildEnvironments(scene, renderer) {
     root.add(obj); return obj;
   }
   function runway() {
-    groundPlane(16000, -.06, material({map:groundTexture(1)}));
-    const asphalt=material({color:0x505b5e});
-    const strip=mesh(new E.PlaneGeometry(66,4800),asphalt); strip.rotation.x=-PI/2; strip.position.set(0,-.015,0); strip.receiveShadow=true;
-    const taxi=mesh(new E.PlaneGeometry(26,4100),material({color:0x777e79}));
-    taxi.rotation.x=-PI/2; taxi.position.set(150,-.012,0); taxi.receiveShadow=true;
-    // All markings in one geometry to keep draw calls low.
-    const v=[];
-    function rect(x,z,w,l) {
-      const a=x-w/2,b=x+w/2,c=z-l/2,d=z+l/2,y=.012;
-      v.push(a,y,c, a,y,d, b,y,d, a,y,c, b,y,d, b,y,c);
+    const y=-.015, extent=10000;
+    // Partition a single ground surface into non-overlapping material cells.
+    // Separate planes centimetres apart z-fight at grazing angles and far away.
+    const mats=[material({map:groundTexture(1)}),material({color:0x505b5e}),
+      material({color:0x6a726e}),material({color:0x81827b})];
+    const areas=[];
+    const pave=(x,z,w,l,type)=>areas.push([x-w/2,x+w/2,z-l/2,z+l/2,type]);
+    pave(0,0,66,5600,1);
+    pave(150,0,32,5480,2); pave(-120,0,28,4500,2);
+    const east=[-2580,-1350,-410,360,1220,2530], west=[-2100,-850,720,2110];
+    for(const z of east) pave(91.5,z,117,30,2);
+    for(const z of west) pave(-76.5,z,87,28,2);
+    pave(304,350,312,990,3); pave(370,-320,440,260,3);
+    pave(252,360,204,32,2); pave(282,-410,264,32,2);
+    const axes=(i)=>[...new Set([-extent,extent,...areas.flatMap(a=>[a[i],a[i+1]])])].sort((a,b)=>a-b);
+    const xs=axes(0),zs=axes(2),surfaces=mats.map(()=>[]);
+    function quad(v,a,b,c,d){v.push(a,y,c, a,y,d, b,y,d, a,y,c, b,y,d, b,y,c)}
+    for(let i=1;i<xs.length;i++) for(let j=1;j<zs.length;j++){
+      const a=xs[i-1],b=xs[i],c=zs[j-1],d=zs[j],x=(a+b)/2,z=(c+d)/2;
+      const type=areas.find(r=>x>r[0]&&x<r[1]&&z>r[2]&&z<r[3])?.[4]??0;
+      quad(surfaces[type],a,b,c,d);
     }
-    for(let z=-2300;z<2300;z+=52) rect(0,z,1.3,25);
-    for(let z=-2350;z<2350;z+=100) { rect(-31,z,.8,96); rect(31,z,.8,96); }
-    for(const z of [-1900,1900]) {
-      for(let j=-4;j<=4;j++) if(j) rect(j*5.2,z,2.4,42);
-      for(const side of [-1,1]) for(let j=0;j<3;j++) rect(side*(12+j*4),z+(z<0?160:-160),2,35);
+    function layer(v,mat,name,uv=false){
+      const g=new E.BufferGeometry();g.setAttribute('position',new E.Float32BufferAttribute(v,3));g.computeVertexNormals();
+      if(uv){const coords=[];for(let i=0;i<v.length;i+=3)coords.push(.5+v[i]/(2*extent),.5-v[i+2]/(2*extent));g.setAttribute('uv',new E.Float32BufferAttribute(coords,2));}
+      const obj=mesh(g,mat);obj.receiveShadow=true;obj.name=name;return obj;
     }
-    const geom=new E.BufferGeometry(); geom.setAttribute('position',new E.Float32BufferAttribute(v,3)); geom.computeVertexNormals();
-    const marks=mesh(geom,material({color:0xe9e9dc})); marks.receiveShadow=true;
+    surfaces.forEach((v,i)=>layer(v,mats[i],['Airfield grass','Main runway','Taxiways','Aprons'][i],i===0));
+    // Paint shares the surface plane; explicit depth bias separates it from pavement.
+    const white=[],yellow=[];
+    const rect=(v,x,z,w,l)=>quad(v,x-w/2,x+w/2,z-l/2,z+l/2);
+    for(let z=-2700;z<2750;z+=52) rect(white,0,z,1.3,25);
+    rect(white,-31,0,.8,5500);rect(white,31,0,.8,5500);
+    for(const z of [-2630,2630]) {
+      for(let j=-4;j<=4;j++) if(j) rect(white,j*5.2,z,2.4,42);
+      for(const side of [-1,1]) for(let j=0;j<3;j++) rect(white,side*(12+j*4),z+(z<0?160:-160),2,35);
+    }
+    rect(yellow,150,0,.55,5400);rect(yellow,-120,0,.55,4430);
+    for(const z of east) rect(yellow,95,z,109,.55);
+    for(const z of west) rect(yellow,-79,z,82,.55);
+    rect(yellow,256,360,212,.55);rect(yellow,273,-410,246,.55);
+    for(let z=-60;z<=770;z+=85){rect(yellow,337,z,123,.4);rect(yellow,383,z,1.2,6);}
+    const paint=(v,color,name)=>layer(v,material({color,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}),name);
+    paint(white,0xe9e9dc,'Runway paint');paint(yellow,0xe1b641,'Taxiway and stand paint');
     const buildings=[
       [440,0,350,100,24,460,0xc3cbc6],[440,24,350,80,4,400,0xd4d8d2],
       [590,0,90,110,30,85,0xb7c2bd],[500,0,-200,180,22,80,0xc2c9c4],
@@ -206,7 +231,7 @@ function buildEnvironments(scene, renderer) {
     clear(); if(i===0) return;
     root=new E.Group(); root.name='Photography environment'; scene.add(root);
     const fogColors=[0,0xd6ded8,0xd5e5ee,0xcfe3df,0xdce5e5,0xdde8dc];
-    scene.fog=new E.FogExp2(fogColors[i],i===1?.00015:.00018);
+    scene.fog=new E.FogExp2(fogColors[i],i===1?.000112:.00018);
     makeSky(i);
     if(i===1){root.name='Runway';runway()}
     else if(i===4) mountains();
