@@ -210,6 +210,7 @@ function addWings(K) {
       }
       const wingFace=put(meshGeometry(verts, inds), upper ? wingUpper : wingLower);
       wingFace.userData.fixedWingSkin = true;
+      wingFace.userData.upperWingSkin = upper;
       // Preserve the exact old gear-well samples even with additional cut lines.
       if(!upper)gearWell(plane,wingFace,stride,xs.indexOf(4.63),xs.indexOf(6.37),
         qs.indexOf((1 - Math.cos(Math.PI * 28 / nq)) / 2),

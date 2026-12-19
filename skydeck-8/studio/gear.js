@@ -334,6 +334,11 @@ function addGear(K) {
     // The truck pitches about its own pin before following the leg. Compose
     // two world-coordinate pivot transforms, without recentering the meshes.
     const legPose = animated ? new T.Group() : null;
+    const axlePin = [x, .94, z];
+    function mainPose(state, t) {
+      K.pivot(legPose, pivot, axis, angle * t, [0, lift * t, aft * t + (wing ? 0 : bodyClearance(state))]);
+      legPose.updateMatrix();
+    }
     target = part(name + 'Truck', (group, state) => {
       // applyMatrix4 decomposes the pose; reset any round-off in its scale.
       group.scale.set(1, 1, 1);
@@ -342,9 +347,8 @@ function addGear(K) {
       // Level the body truck in step with the leg as it swings forward.
       const pitch = wing ? -.48 * phase(state.gear, .08, .38)
                          : -angle * t;
-      K.pivot(group, [x, .94, z], [1, 0, 0], pitch);
-      K.pivot(legPose, pivot, axis, angle * t, [0, lift * t, aft * t + (wing ? 0 : bodyClearance(state))]);
-      legPose.updateMatrix();
+      K.pivot(group, axlePin, [1, 0, 0], pitch);
+      mainPose(state, t);
       group.applyMatrix4(legPose.matrix);
       group.visible = state.gear < 1;
     });
@@ -362,17 +366,29 @@ function addGear(K) {
         wheel(x + side * 0.595, axleY, az, 0.655, 0.53, mainTire);
       }
     }
-    target = part(name + 'Leg', (group, state) =>
-      legMotion(group, state, pivot, axis, angle, lift, aft, wing ? 0 : bodyClearance(state), progress));
+    target = part(name + 'Leg', (group, state) => {
+      if (!wing) return legMotion(group, state, pivot, axis, angle, lift, aft, bodyClearance(state), progress);
+      const t = progress(state);
+      // Follow the original truck path, but let the upper wing leg tuck down
+      // about the shared pin as it folds. The pin itself stays on the truck.
+      group.scale.set(1, 1, 1);
+      K.pivot(group, axlePin, axis, -side * .20 * t);
+      mainPose(state, t);
+      group.applyMatrix4(legPose.matrix);
+      group.visible = state.gear < 1;
+    });
     // Oleopneumatic leg: polished sliding piston below the larger upper barrel.
     const base = v(x, 0.94, z);
     const knee = v(x, 1.54, z - 0.035);
     const top = v(x, topY, z - 0.15);
-    // Transverse trunnion and side-stay, inside the exposed strut pocket.
-    axial(x,topY-.09,z-.145,wing?1.76:1.55,.094,darkSteel,18);
-    const inboard=-Math.sign(x);
-    rod(v(x,1.51,z-.19),v(x+inboard*.51,topY-.23,z-.53),.065,paint,12);
-    rod(v(x+inboard*.51,topY-.23,z-.53),v(x+inboard*.73,topY-.06,z-.55),.083,metal,12);
+    // On the wing, run the trunnion fore/aft along the fold axis. A long
+    // transverse mount or side stay would sweep up through the thin airfoil.
+    if (wing) rod(v(x, topY-.09, z-.78), v(x, topY-.09, z+.29), .094, darkSteel, 18);
+    else axial(x, topY-.09, z-.145, 1.55, .094, darkSteel, 18);
+    const inboard = -side;
+    const stayKnee = v(x + inboard * (wing ? .12 : .51), topY-.23, z-.53);
+    rod(v(x, 1.51, z-.19), stayKnee, .065, paint, 12);
+    rod(stayKnee, v(x + inboard * (wing ? .15 : .73), topY-.06, z-.55), .083, metal, 12);
     rod(base, knee, 0.125, metal, 24);
     rod(v(x, 1.43, z - 0.029), top, 0.174, paint, 24, 0.155);
     rod(v(x, 1.42, z - 0.029), v(x, 1.53, z - 0.035), 0.186, darkSteel, 24);
@@ -393,15 +409,28 @@ function addGear(K) {
     }
     // Hydraulic lines are routed down the clear side of the leg and into each brake.
     for (const s of [-1, 1]) {
-      tube([[x + s * 0.18, topY - 0.10, z - 0.14],
-            [x + s * 0.21, Math.max(1.85, topY - 0.45), z - 0.10],
-            [x + s * 0.19, 1.63, z + 0.03],
-            [x + s * 0.11, 1.28, z + 0.12],
-            [x + s * 0.10, 0.98, z + 0.23]], 0.018, hydraulic);
-      // Small stand-offs secure the flexible line to the leg and truck.
-      rod(v(x + s * .15, topY - .10, z - .14), v(x + s * .18, topY - .10, z - .14), .012, metal, 8);
-      rod(v(x + s * .15, 1.63, z + .03), v(x + s * .19, 1.63, z + .03), .012, metal, 8);
-      rod(v(x + s * .11, 1.28, z + .06), v(x + s * .11, 1.28, z + .12), .012, metal, 8);
+      // The wing's inboard line becomes the upper line during the fold.
+      // Run it along the forward face instead of standing it off inboard.
+      const forwardLine = wing && s === inboard;
+      if (forwardLine) {
+        tube([[x, topY - .10, z - .33],
+              [x, topY - .45, z - .31],
+              [x, 1.63, z - .24],
+              [x + s * .08, 1.28, z - .09],
+              [x + s * .10, .98, z + .23]], .018, hydraulic);
+        rod(v(x, topY - .10, z - .29), v(x, topY - .10, z - .33), .012, metal, 8);
+        rod(v(x, 1.63, z - .19), v(x, 1.63, z - .24), .012, metal, 8);
+      } else {
+        tube([[x + s * .18, topY - .10, z - .14],
+              [x + s * .21, Math.max(1.85, topY - .45), z - .10],
+              [x + s * .19, 1.63, z + .03],
+              [x + s * .11, 1.28, z + .12],
+              [x + s * .10, .98, z + .23]], .018, hydraulic);
+        // Small stand-offs secure the flexible line to the leg and truck.
+        rod(v(x + s * .15, topY - .10, z - .14), v(x + s * .18, topY - .10, z - .14), .012, metal, 8);
+        rod(v(x + s * .15, 1.63, z + .03), v(x + s * .19, 1.63, z + .03), .012, metal, 8);
+        rod(v(x + s * .11, 1.28, z + .06), v(x + s * .11, 1.28, z + .12), .012, metal, 8);
+      }
       rod(v(x + s * .10, .875, z + .23), v(x + s * .10, .98, z + .23), .012, metal, 8);
       for (const dz of [-pitch, pitch]) {
         // Follow the side of the truck, then terminate on the brake stack,
