@@ -338,10 +338,10 @@ function addGear(K) {
       // applyMatrix4 decomposes the pose; reset any round-off in its scale.
       group.scale.set(1, 1, 1);
       const t = progress(state);
-      // The body truck counter-rotates to level as its leg swings forward;
-      // the wing truck retains its smaller fore/aft tilt.
-      const pitch = wing ? -.48 * phase(state.gear, .16, .42)
-                         : -angle * phase(state.gear, .42, .76);
+      // Lead with the wing truck tilt before the trunnion turns inboard.
+      // Level the body truck in step with the leg as it swings forward.
+      const pitch = wing ? -.48 * phase(state.gear, .08, .38)
+                         : -angle * t;
       K.pivot(group, [x, .94, z], [1, 0, 0], pitch);
       K.pivot(legPose, pivot, axis, angle * t, [0, lift * t, aft * t + (wing ? 0 : bodyClearance(state))]);
       legPose.updateMatrix();

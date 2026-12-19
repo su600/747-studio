@@ -17,7 +17,7 @@ assert.equal(wheels.length,18);
 const surfaces=[];
 // Use only structural sheets, not decorative rivets, braces or other aircraft parts.
 for(const m of body.children)if(m.isMesh&&(m.geometry.attributes.position.count===67781||m.material===ventralPaint&&m.geometry.attributes.position.count>2000))surfaces.push([m,'skin']);
-for(const m of wing.children)if(m.isMesh&&m.geometry.attributes.position.count===10266)surfaces.push([m,'wing skin']);
+for(const m of wing.children)if(m.isMesh&&m.userData.fixedWingSkin)surfaces.push([m,'wing skin']);
 for(const m of layers.open.children)if(m.isMesh&&m.material===bayInside)surfaces.push([m,'well']);
 for(const n of channels.filter(n=>/^Cover /.test(n.name)))for(const m of n.children.slice(0,2))surfaces.push([m,n.name]);
 assert.equal(surfaces.filter(([,n])=>n==='wing skin').length,4);

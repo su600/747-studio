@@ -18,8 +18,10 @@ function wellLeaves(layers,src,ix,stride,u0,u1,v0,v1,at,mat,side,nose,wing){
    const t=s.gear;
    const swing=transfer?ease(t,.05,.14)*(1-ease(t,.78,1)):noseBay?ease(t,0,.14)*(1-ease(t,.76,.97)):1-ease(t,nose?.76:wing?.77:.8,nose?.96:1);
    if(wing){
-    const fold=1-ease(t,.31,.51);
-    rig.pivot(node,A,axis,side*(outer?1.67*fold:.54*(1-ease(t,.27,.43))));
+    // Let the inner leaf fold against its carrier first, then seat the
+    // outboard leaf after the inward-swinging truck enters the common bay.
+    const carrier=1-ease(t,.43,.64), fold=1-ease(t,.34,.49);
+    rig.pivot(node,A,axis,side*(outer?1.67*carrier:.54*fold));
     if(outer)node.updateMatrix();else{node.updateMatrix();node.matrix.premultiply(wingCarrier.matrix);node.matrix.decompose(node.position,node.quaternion,node.scale)}
     return;
    }

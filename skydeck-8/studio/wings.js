@@ -159,6 +159,7 @@ function addWings(K) {
   const outboardFlaps = [[16.19, 20.30], [20.42, 24.60]];
   const ailerons = [[11.90, 16.04], [24.76, 32.50]];
   const trailing = [...inboardFlaps, ...outboardFlaps, ...ailerons];
+  const cutChord = ([a]) => outboardFlaps.some(([start]) => start === a) ? .74 : .76;
   const slatBreaks = [3.1, 5.9, 8.7, 11.5, 14.4, 17.4, 20.4, 23.4, 26.4, 29.4, 31.5, 33.65];
   const slats = slatBreaks.slice(1).map((b, i) => [slatBreaks[i] + 0.055, b - 0.055]);
   const spoilerBreaks = [4.25, 7.72, 11.19, 14.66, 18.13, 21.60, 25.05];
@@ -179,7 +180,7 @@ function addWings(K) {
     xs.push(...slatBreaks, ...slats.flat(), ...trailing.flat(),
       ...trailing.flatMap(([a, b]) => [a + 0.055, b - 0.055]),
       ...spoilerBreaks, ...spoilers.flat());
-    qs.push(0.138, 0.145, 0.505, 0.51, 0.73, 0.735, 0.76, 0.765, 0.885, 0.905);
+    qs.push(0.138, 0.145, 0.505, 0.51, 0.73, 0.735, 0.74, 0.745, 0.76, 0.765, 0.895, 0.898);
     xs.sort((a, b) => a - b); qs.sort((a, b) => a - b);
     for (const samples of [xs, qs])
       for (let i = samples.length - 1; i > 0; i--) if (samples[i] === samples[i - 1]) samples.splice(i, 1);
@@ -196,7 +197,7 @@ function addWings(K) {
         const z0=point(side,x,qs[j],upper,0)[2],z1=point(side,x,qs[j+1],upper,0)[2];
         const wheelBay=sectionLayers.get(plane)?.rig&&xs[i+1]<=3.1&&Math.max(z0,z1)>34.0&&Math.min(z0,z1)<37.8;
         if (wheelBay || (x > 3.1 && x < 33.65 && q < 0.145) ||
-            (inRange(x, trailing) && q > 0.76) ||
+            trailing.some(range => inRange(x, [range]) && q > cutChord(range)) ||
             (upper && x > spoilerBreaks[0] && x < spoilerBreaks[spoilerBreaks.length - 1] &&
               q > 0.505 && q < 0.735)) continue;
         const a = i * stride + j, b = a + stride, c = a + 1, d = b + 1;
@@ -204,6 +205,7 @@ function addWings(K) {
         else inds.push(a, b, c, b, d, c);
       }
       const wingFace=put(meshGeometry(verts, inds), upper ? wingUpper : wingLower);
+      wingFace.userData.fixedWingSkin = true;
       // Preserve the exact old gear-well samples even with additional cut lines.
       if(!upper)gearWell(plane,wingFace,stride,xs.indexOf(4.63),xs.indexOf(6.37),
         qs.indexOf((1 - Math.cos(Math.PI * 28 / nq)) / 2),
@@ -267,7 +269,7 @@ function addWings(K) {
       const spoilerBottom = below(0.035), pocketFloor = below(0.08);
       const fixed = builder();
       fixed.rim(3.1, 33.65, 0, 0.145, top, bottom);
-      for (const [a, b] of trailing) fixed.rim(a, b, 0.76, 1, top, bottom);
+      for (const range of trailing) fixed.rim(...range, cutChord(range), 1, top, bottom);
       fixed.finish(inside);
       const lining = inside.clone(); lining.color.setHex(0x56636e);
       const edgeTrim = inside.clone(); edgeTrim.color.setHex(0x37434f);
@@ -333,38 +335,44 @@ function addWings(K) {
       }
       function flapPanel(window, i, inner) {
         const [left, right] = window, a = left + 0.055, b = right - 0.055;
+        const leading = inner ? .765 : .745;
         // Stay outboard of the wing-gear well (x=4.63..6.37, q=.63..75).
         for (const x of [a + (b - a) * 0.25, a + (b - a) * 0.75]) {
           if (x > 4.55 && x < 6.45) continue;
           const p = bottom(x, 0.76); p[1] -= 0.025;
           rod(p, [p[0], p[1] - 0.31, p[2] + 1.0], 0.045, doubleMetal);
         }
-        hingeFittings(a, b, 0.76, 0.06);
-        const [center, axis] = hinge(a, b, 0.765);
+        hingeFittings(a, b, leading, 0.06);
+        const [center, axis] = hinge(a, b, leading);
+        // Fowler travel leads rotation; the taller inner stack carries a second element.
+        const slide = t => 1 - (1 - t) ** 1.5;
+        const bend = t => (inner ? .40 : .49) * t ** 1.4;
+        const travel = t => [0, -.22 * t, (inner ? 1.05 : .93) * slide(t)];
         moving(`flap-${side}-${i}-main`, (group, state) => {
           const t = progress(state.flaps);
-          K.pivot(group, center, axis, 0.32 * t, [0, -0.25 * t, 0.8 * t]);
+          K.pivot(group, center, axis, bend(t), travel(t));
         }, () => {
-          volume(a, b, 0.765, inner ? 0.885 : 1, bottom, doubleControl);
+          volume(a, b, leading, inner ? 0.895 : 1, bottom, doubleControl);
           if (inner) {
             // Short guides for the separately hinged aft element follow the main flap.
             for (const t of [0.18, 0.82]) {
               const p = bottom(a + (b - a) * t, 0.87);
               rod(p, [p[0], p[1] - 0.07, p[2] + 0.45], 0.025, doubleMetal);
             }
-            hingeFittings(a, b, 0.905, 0.035);
+            hingeFittings(a, b, 0.898, 0.035);
           } else addWicks(a, b);
         });
         if (inner) {
-          const [aftCenter, aftAxis] = hinge(a, b, 0.905);
+          const [aftCenter, aftAxis] = hinge(a, b, 0.898);
           moving(`flap-${side}-${i}-aft`, (group, state) => {
             const t = progress(state.flaps);
             // Follow the translated/rotated main flap, then extend the aft slot.
             const arm = new THREE.Vector3(...aftCenter).sub(new THREE.Vector3(...center));
-            const delta = arm.clone().applyAxisAngle(new THREE.Vector3(...axis), 0.32 * t).sub(arm);
-            K.pivot(group, aftCenter, aftAxis, 0.48 * t,
-              [delta.x, delta.y - 0.30 * t, delta.z + 0.98 * t]);
-          }, () => volume(a, b, 0.905, 1, bottom, doubleControl));
+            const delta = arm.clone().applyAxisAngle(new THREE.Vector3(...axis), bend(t)).sub(arm);
+            const [, drop, extension] = travel(t), slot = t ** 1.3;
+            K.pivot(group, aftCenter, aftAxis, bend(t) + .23 * slot,
+              [delta.x, delta.y + drop - .14 * slot, delta.z + extension + .26 * slot]);
+          }, () => volume(a, b, 0.898, 1, bottom, doubleControl));
         }
       }
       inboardFlaps.forEach((f, i) => flapPanel(f, i, true));
@@ -375,7 +383,8 @@ function addWings(K) {
         const [center, axis] = hinge(a, b, 0.765);
         moving(`aileron-${side}-${i}`, (group, state) => {
           const t = Math.max(-1, Math.min(1, state.aileron || 0));
-          K.pivot(group, center, axis, side * 0.30 * t);
+          const droop = (i === 1 ? .12 : .07) * progress(state.flaps);
+          K.pivot(group, center, axis, droop + side * 0.30 * t);
         }, () => { volume(a, b, 0.765, 1, bottom, doubleControl); addWicks(a, b); });
       });
       spoilers.forEach(([a, b], i) => {
