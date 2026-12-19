@@ -126,9 +126,9 @@ function addWings(K) {
     m.scale.set(sx, sy, sz);
     plane.add(m);
   }
-  function fairing(side, x, size) {
+  function fairing(side, x, size, {start, end, moving = false}) {
     const s = section(x), chord = s[1] - s[0];
-    const z0 = s[0] + chord * 0.57, z1 = s[1] + size * 0.72;
+    const z0 = s[0] + chord * start, z1 = s[0] + chord * end;
     const rings = 20, radial = 12, vertices = [], indices = [];
     for (let i = 0; i <= rings; i++) {
       const t = i / rings, z = z0 + (z1 - z0) * t;
@@ -136,7 +136,9 @@ function addWings(K) {
       const underside = point(side, x, q, false, 0)[1];
       // A fine nose, full lower belly, and a long tapered aft end.
       const shape = Math.pow(Math.sin(Math.PI * t), 0.72) * (1 - 0.30 * t);
-      const cy = underside - size * 0.11 * shape + 0.025;
+      // Keep the articulated tail entirely below its own flap surface.
+      const cy = moving ? underside - .055 - size * .40 * shape
+        : underside - size * .16 * shape + .02;
       for (let j = 0; j <= radial; j++) {
         const angle = 2 * Math.PI * j / radial;
         vertices.push(side * (x + Math.cos(angle) * size * 0.32 * shape),
@@ -149,7 +151,8 @@ function addWings(K) {
       if (side > 0) indices.push(a, a + 1, b, b, a + 1, b + 1);
       else indices.push(a, b, a + 1, b, b + 1, a + 1);
     }
-    put(meshGeometry(vertices, indices), fairingMat);
+    const pod = put(meshGeometry(vertices, indices), fairingMat);
+    pod.userData.flapFairing = moving ? 'tail' : 'fixed';
   }
 
   // Approximate span stations: inboard double-slotted flap, inboard
@@ -160,6 +163,7 @@ function addWings(K) {
   const ailerons = [[11.90, 16.04], [24.76, 32.50]];
   const trailing = [...inboardFlaps, ...outboardFlaps, ...ailerons];
   const cutChord = ([a]) => outboardFlaps.some(([start]) => start === a) ? .74 : .76;
+  const tracks = [[7.45, 1.25], [10.45, 1.16], [17.6, 0.94], [21.7, 0.80], [24.2, 0.65]];
   const slatBreaks = [3.1, 5.9, 8.7, 11.5, 14.4, 17.4, 20.4, 23.4, 26.4, 29.4, 31.5, 33.65];
   const slats = slatBreaks.slice(1).map((b, i) => [slatBreaks[i] + 0.055, b - 0.055]);
   const spoilerBreaks = [4.25, 7.72, 11.19, 14.66, 18.13, 21.60, 25.05];
@@ -336,13 +340,11 @@ function addWings(K) {
       function flapPanel(window, i, inner) {
         const [left, right] = window, a = left + 0.055, b = right - 0.055;
         const leading = inner ? .765 : .745;
-        // Stay outboard of the wing-gear well (x=4.63..6.37, q=.63..75).
-        for (const x of [a + (b - a) * 0.25, a + (b - a) * 0.75]) {
-          if (x > 4.55 && x < 6.45) continue;
-          const p = bottom(x, 0.76); p[1] -= 0.025;
-          rod(p, [p[0], p[1] - 0.31, p[2] + 1.0], 0.045, doubleMetal);
-        }
-        hingeFittings(a, b, leading, 0.06);
+        const mounts = tracks.filter(([x]) => x > a && x < b);
+        // Fixed track housings end ahead of the flap sweep; no rigid rod
+        // projects from the wing through the moving trailing edge.
+        for (const [x, size] of mounts)
+          fairing(side, x, size, {start: .57, end: leading - .025});
         const [center, axis] = hinge(a, b, leading);
         // Fowler travel leads rotation; the taller inner stack carries a second element.
         const slide = t => 1 - (1 - t) ** 1.5;
@@ -353,6 +355,11 @@ function addWings(K) {
           K.pivot(group, center, axis, bend(t), travel(t));
         }, () => {
           volume(a, b, leading, inner ? 0.895 : 1, bottom, doubleControl);
+          for (const [x, size] of mounts) {
+            const chord = section(x)[1] - section(x)[0];
+            fairing(side, x, size * .72, {start: leading + .005,
+              end: inner ? .887 : 1 + .45 * size / chord, moving: true});
+          }
           if (inner) {
             // Short guides for the separately hinged aft element follow the main flap.
             for (const t of [0.18, 0.82]) {
@@ -430,10 +437,6 @@ function addWings(K) {
       const p = point(side, x + 0.33, 0.355, true, 0.021);
       ellipsoid(p[0], p[1], p[2], 0.035, 0.006, 0.035, seam);
     }
-
-    // Canoe-shaped flap track fairings, blended into the underside.
-    [[7.45, 1.25], [10.45, 1.16], [13.5, 1.05], [17.6, 0.94], [21.7, 0.80], [24.2, 0.65]]
-      .forEach(f => fairing(side, f[0], f[1]));
 
     // Black walk limits at the inboard wing and a dashed evacuation guide.
     spanStroke(side, 3.35, 11.0, 0.29, 0.29, 0.045, walkway, true, 0.028);
