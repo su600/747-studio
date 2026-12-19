@@ -63,11 +63,38 @@ function mapBelly(parent,half,h){
  }
  g.setIndex(rest);copiedFaces(parent,g,skin,ventralPaint,h);cutRamps(parent,g,h);
 }
-function makeKeelTexture(){
- if(typeof document==='undefined'||ventralPaint.map)return;
+const keelTextures=new Map();
+function makeKeelTexture(century=false){
+ if(typeof document==='undefined')return;
+ if(keelTextures.has(century)){
+  ventralPaint.map=keelTextures.get(century);return;
+ }
  const c=document.createElement('canvas');c.width=4096;c.height=2048;
- const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+ const ctx=c.getContext('2d');ctx.fillStyle=century?jubilee:'#fff';ctx.fillRect(0,0,c.width,c.height);
  ctx.setTransform(4096/30.72,0,0,-125,-17.6*4096/30.72,1024);
+ if(century){
+  // Find where the side-projected lower edge crosses each barrel section,
+  // then convert the angle to the angular UVs used by the belly and doors.
+  function atlasY(z,y){
+   let a=PI/2,b=PI;
+   for(let j=0;j<18;j++){
+    const mid=(a+b)/2;if(section(z,mid)[1]>y)a=mid;else b=mid;
+   }
+   return Math.min(8.2,80*(1-(a+b)/2/PI));
+  }
+  const start=17.6,end=start+30.72;
+  for(const side of [-1,1]){
+   const low=[],high=[];
+   for(let i=0;i<=256;i++){
+    const z=mix(start,end,i/256),tail=craneTailTip(side);
+    low.push([z,side*(z>=34?0:atlasY(z,craneLowerY(z)))]);
+    high.push([z,side*(z<tail?8.2:atlasY(z,craneTailY(side,z)))]);
+   }
+   ctx.beginPath();ctx.moveTo(...low[0]);
+   for(const edge of [low,high.reverse()])for(const pt of edge)ctx.lineTo(...pt);
+   ctx.closePath();ctx.fillStyle=jubileeWhite;ctx.fill();
+  }
+ }
  let seed=74816;const rnd=()=>((seed=48271*seed%2147483647)/2147483647);
  function arc(path,width=.009,ink='#443e353f',dotSpacing=0){
   ctx.beginPath();for(const pt of path)ctx.lineTo(...pt);ctx.strokeStyle=ink;ctx.lineWidth=width;ctx.stroke();
@@ -126,7 +153,8 @@ function makeKeelTexture(){
    soft(b.z+.35,yy,.65,.21,.24);
  }
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
- ventralPaint.map=map;ventralPaint.roughness=paint.roughness;ventralPaint.needsUpdate=true;
+ keelTextures.set(century,map);ventralPaint.map=map;
+ ventralPaint.roughness=paint.roughness;ventralPaint.needsUpdate=true;
 }
 // Inner structure is illustrative; no assumption of a fully simulated gear cycle.
 function wellHardware(parent,at,u0,u1,v0,v1,roof,nose,openFore=false){

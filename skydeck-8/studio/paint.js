@@ -40,14 +40,14 @@ function paintMicrotexture(){
 const microtexture=paintMicrotexture();
 for(const m of Object.values(shell)){m.roughnessMap=microtexture;m.roughness=.264}
 function repaint(i,res=8192){
- makeKeelTexture();ventralPaint.color.set(['#d2d7dd','#f8f9fa','#82b6d2',jubilee,sfInk,anaBelly,sunriseBelly][i]).multiply(paint.color);
+ makeKeelTexture(i===3);ventralPaint.color.set(['#d2d7dd','#f8f9fa','#82b6d2','#fff',sfInk,anaBelly,sunriseBelly][i]).multiply(paint.color);
  cowling.color.set(i===4?'#1c2028':i===2?'#1c496b':'#f4f6f8');
  blankPanel.color.set([0x152a56,0xeff1f2,0x1c496b,0xe7ebf0,0xffffff,0x174395,0xf8f9fa][i]);
  blankSeal.color.set([0x334979,0xbac0c8,0x315a74,0xb7c0cc,0xb7c0cc,0x778db6,0xb7c0cc][i]);
  const ink='#111c34',blue='#061635',ivory='#f8f9fa',reg=['B-2485','D-ABYA','VC-25B'][i];
  for(const h of [-1,1]){
   raster(gearLabels[h],512,192,[0,0,1,1],h,({rect,text})=>{
-   rect(0,0,1,1,ivory);text(['2485','YA','USA','YN','SF','ANA','6067'][i],.5,.5,.69,.62,ink)
+   rect(0,0,1,1,i===3?jubilee:ivory);text(['2485','YA','USA','YN','SF','ANA','6067'][i],.5,.5,.69,.62,i===3?jubileeWhite:ink)
   });
   raster(shell[h],res,res/8,[0,1,74.22,9.8],h,tools=>{const {cx,img,rect,text,poly,flag,center,star}=tools;
    rect(-1,0,80,12,ivory);
@@ -109,7 +109,7 @@ function repaint(i,res=8192){
    rect(55,8,25,13,[ivory,blue,ivory,jubilee,sfInk,'#0845ba',sunriseRed][i]);
    if(i===5)anaFin(h,tools);
    if(i===6)sunriseFin(h,tools);
-   if(i===3){img('bird',69.98,13.56,4.36,4.36);text('YN',72.08,18.67,.56,.28,ivory)}
+   if(i===3)img('bird',69.98,13.56,4.36,4.36);
    if(i===4){sfRoundel(tools,70.45,13.54,2.62,true)}
    if(i===0)img('ph',69.91,13.49,4.39,5.06);
    if(i===1)img('bird',69.98,13.56,4.36,4.36);

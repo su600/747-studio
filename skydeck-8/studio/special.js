@@ -5,19 +5,83 @@ function stencil(cx,key,color,z,y,w,h,side){
  const p=c.getContext('2d');p.drawImage(src,0,0);p.globalCompositeOperation='source-in';p.fillStyle=color;p.fillRect(0,0,c.width,c.height);
  cx.save();cx.translate(z,y);cx.scale(-side,-1);cx.drawImage(c,-w/2,-h/2,w,h);cx.restore();
 }
+const jubileeWhite='#f5f6f5', jubileeSilver='#a1a7a8';
+// Lower edge of the white crane, shared by the side projection and belly UVs.
+// [station, height, slope]; Hermite tangents keep the sweep free of corners.
+const craneLower=[[9.45,8.68,-.15],[16,7.55,-.23],[23,5.62,-.31],[30,3.03,-.53],[34,.5,-.3]];
+function craneLowerY(z){
+ if(z<=craneLower[0][0])return craneLower[0][1];
+ for(let i=1;i<craneLower.length;i++){
+  const [b,yb,sb]=craneLower[i];if(z>b)continue;
+  const [a,ya,sa]=craneLower[i-1],d=b-a,t=(z-a)/d;
+  return mix(ya,yb,t*t*(3-2*t))+d*t*(1-t)*((1-t)*sa-t*sb);
+ }
+ return .5;
+}
+function craneTailTip(h){return h<0?42.9:43.8}
+function craneTailY(h,z){
+ const tip=craneTailTip(h);
+ if(z<=tip)return 5.72;
+ // Invert the same cubic used for the lower edge of the navy tail wedge.
+ const cubic=(a,b,c,d,t)=>mix(mix(mix(a,b,t),mix(b,c,t),t),mix(mix(b,c,t),mix(c,d,t),t),t);
+ let a=0,b=1;
+ for(let i=0;i<16;i++){
+  const t=(a+b)/2;if(cubic(tip,45,50.7,55.8,t)<z)a=t;else b=t;
+ }
+ return cubic(5.72,4.22,3.47,3.47,(a+b)/2);
+}
 function craneCentury(h,{cx,rect,text,poly,img}){
- const snow='#f7f8fa';rect(-1,0,80,12,jubilee);
- // Silhouette of the extended crane merging into the wing root.
- cx.beginPath();cx.moveTo(8.36,9.39);cx.lineTo(9.46,8.34);cx.bezierCurveTo(17,7.7,23,6.7,28.1,4.9);
- cx.lineTo(35,3.45);cx.quadraticCurveTo(44,2.6,49,4.5);cx.bezierCurveTo(55,7.5,54.8,8.05,64,8.1);cx.lineTo(64,10.1);cx.lineTo(35,10.1);
- cx.bezierCurveTo(37,7.12,30.4,6.71,26.4,6.95);cx.lineTo(20.55,7.72);cx.lineTo(20.82,7.99);cx.lineTo(29.3,7.53);cx.lineTo(29.9,7.95);cx.lineTo(15.34,9.3);cx.lineTo(13.68,8.84);cx.closePath();cx.fillStyle=snow;cx.fill();
- stencil(cx,'lh',snow,12.62,5.24,4.42,.72,h);img('bird',6.06,7.25,.85,.85);
- text('Boeing 747-8',11.37,4.7,1.72,.155,snow);text('Niedersachsen',11.38,4.46,1.78,.159,snow);
- for(const z of ports)rect(z+.62,5.82,.24,.31,'#f1b118');
- const tint='#a6acb6';text('100',52.3,6,8.6,4.17,tint,'bold 120px Arial');text('1926 – 2026',52,3.71,3.46,.31,snow);
- poly(tint,[40,8.2],[43.5,7.45],[46,7.41],[46.7,7.1],[43.1,7.1],[46.8,5.96],[45.92,5.94]);
- for(let i=0;i<4;i++)poly(tint,[43+i*.15,7.62-i*.18],[44+i*.13,8.28-i*.18],[47.52,8.04-i*.18],[47.3,7.91-i*.18]);
- text('D-ABYN',58.85,5.26,2.38,.37,snow);for(let j=0;j<3;j++)rect(57.13,5.4-j*.11,.45,.114,['#101119','#cf1928','#ecb333'][j]);
+ const snow=jubileeWhite,tint=jubileeSilver;
+ rect(-1,0,80,12,jubilee);
+ // D-ABYN's white XXL crane: the leading feather threads the upper-deck
+ // windows; the long underside edge wraps around the wing/body fairing.
+ cx.beginPath();cx.moveTo(8.2,9.55);cx.lineTo(13.1,9.24);cx.lineTo(14.6,9.46);
+ cx.bezierCurveTo(18.1,9.2,24.9,8.66,29.2,8.18);cx.lineTo(28.6,7.79);
+ cx.bezierCurveTo(26.2,7.83,23.8,8.12,21,8.36);cx.lineTo(20.35,8.11);
+ cx.bezierCurveTo(25.2,7.02,29.9,6.85,33.8,7.13);cx.bezierCurveTo(38.2,7.44,40.1,8.55,39.1,10.1);
+ cx.lineTo(77,11);cx.lineTo(77,.5);cx.lineTo(34,.5);
+ for(let z=34;z>9.45;z-=.16)cx.lineTo(z,craneLowerY(z));
+ cx.lineTo(9.45,craneLowerY(9.45));cx.closePath();cx.fillStyle=snow;cx.fill();
+ // Taper the navy tail into the white midsection instead of cutting it off
+ // with a vertical seam. The number and years straddle this colour break.
+ const tip=craneTailTip(h);
+ cx.beginPath();cx.moveTo(tip,5.72);cx.bezierCurveTo(46,7.9,53.1,8.86,59.8,9.28);
+ cx.lineTo(78,11);cx.lineTo(78,2.9);cx.bezierCurveTo(66,3.3,60,3.5,55.8,3.47);
+ cx.bezierCurveTo(50.7,3.47,45,4.22,tip,5.72);cx.closePath();cx.fillStyle=jubilee;cx.fill();
+ if(h<0){
+  // Port: two vertical, rounded counters and a bespoke 1 whose shoulder
+  // carries the historic crane, not a generic '100' with a separate sticker.
+  poly(tint,[39.7,7.48],[41.32,7.79],[41.32,3.85],[39.99,3.85],[39.99,6.26],[39.38,5.96],[39.38,7.14]);
+  for(const z of [43.83,48.22]){
+   cx.beginPath();cx.roundRect(z-2.02,3.85,4.04,4.22,[1.58]);
+   cx.roundRect(z-.75,4.88,1.5,2.17,[.7]);cx.fillStyle=tint;cx.fill('evenodd');
+  }
+  cx.beginPath();cx.moveTo(37.74,8.24);cx.bezierCurveTo(39.25,7.46,40.45,6.98,42.13,7.08);
+  cx.bezierCurveTo(41.17,7.45,40.88,7.64,40.61,7.87);cx.bezierCurveTo(41.58,7.97,42.46,8.14,42.86,8.33);
+  cx.bezierCurveTo(42.08,8.46,41.27,8.43,40.65,8.32);cx.bezierCurveTo(40.17,7.84,39.85,7.62,39.1,7.8);
+  cx.lineTo(37.74,8.24);cx.fillStyle=tint;cx.fill();
+  for(let j=0;j<3;j++)poly(tint,[40.57-.13*j,8.27-.1*j],[42.83-.15*j,8.28-.14*j],[42.61-.13*j,8.20-.14*j],[40.45-.11*j,8.16-.1*j]);
+ }else{
+  // Starboard: years only, with their order readable from outside.
+  text('1926',50.35,5.89,7.48,2.86,tint,'900 120px Arial');
+  rect(45.9,4.65,.14,2.48,tint);
+  text('2026',41.47,5.89,7.46,2.86,tint,'900 120px Arial');
+ }
+ stencil(cx,'lh',snow,12.65,5.24,4.42,.72,h);img('bird',6.06,7.25,.85,.85);
+ text('Boeing 747-8',11.42,4.69,1.72,.155,snow);text('Niedersachsen',11.48,4.46,1.84,.159,snow);
+ for(const z of ports.slice(0,2))rect(z+.62,5.82,.24,.31,'#f1b118');
+ // Same physical order on both sides; all characters remain upright.
+ text('D-ABYN',56.86,5.26,2.25,.34,snow);
+ rect(58.24,5.1,.56,.34,'#c4c8c5');rect(58.9,5.1,.56,.34,'#c4c8c5');
+ for(let j=0;j<3;j++)rect(58.26,5.32-j*.101,.52,.101,['#17181c','#d51d2a','#edb72d'][j]);
+ rect(58.92,5.12,.52,.30,'#153b80');cx.fillStyle='#efc843';
+ for(let j=0;j<12;j++){const a=j*tau/12;cx.beginPath();cx.arc(59.18+.092*Math.cos(a),5.27+.092*Math.sin(a),.009,0,tau);cx.fill()}
+ // Small Star Alliance badge aft of the flight deck, above the crane roundel.
+ for(let j=0;j<5;j++){
+  cx.save();cx.translate(7.27,9.09);cx.rotate(j*tau/5);
+  poly(snow,[0,.305],[-.149,.125],[.008,.145]);poly('#9ca6b5',[0,.305],[.116,.061],[.008,.145]);cx.restore();
+ }
+ text('STAR ALLIANCE',7.27,8.69,.89,.067,snow);
 }
 function sfMark(c,r,inverse){
  c.save();c.scale(r,r);const ink=inverse?'#fafafa':'#14171d';c.fillStyle=ink;c.strokeStyle=ink;c.lineWidth=.175;
