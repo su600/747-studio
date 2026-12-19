@@ -61,6 +61,20 @@ function intersects(s,a,b){
 }
 const results=new Map(),previous=new Map(),tyreHits=new Map(),steps=80,poses=[];
 const noseWheel=wheels.find(w=>w.name==='noseLeg').mesh;
+const bodyLegs=channels.filter(n=>/^body.*Leg$/.test(n.name));
+const bellyCovers=targets.filter(s=>/^Cover (Body|Wheel bay)/.test(s.name));
+// Test actual mesh edges, including struts, stays, trunnions and hydraulics.
+const legEdges=bodyLegs.flatMap(leg=>leg.children.filter(m=>m.isMesh).map(mesh=>{
+ const p=mesh.geometry.attributes.position,ix=mesh.geometry.index,edges=new Set(),pairs=[];
+ for(let i=0;i<(ix?ix.count:p.count);i+=3){
+  const tri=[0,1,2].map(j=>ix?ix.getX(i+j):i+j);
+  for(let k=0;k<3;k++){
+   const a=Math.min(tri[k],tri[(k+1)%3]),b=Math.max(tri[k],tri[(k+1)%3]),key=a*p.count+b;
+   if(!edges.has(key)){edges.add(key);pairs.push([a,b]);}
+  }
+ }
+ return {mesh,leg,p,pairs};
+}));
 let lastNoseZ=Infinity;
 // Test sampled vertices against the other tyre's rotational meridian. This is
 // conservative at the flattened contact patch, and is not a swept tyre test.
@@ -84,6 +98,13 @@ for(let step=0;step<=steps;step++){
  if(step===steps)assert(nose.z<6.606&&nose.y>2.9,'nose axle must finish inside the forward bay');
  lastNoseZ=nose.z;
  for(const s of targets)s.inv=s.mesh.matrixWorld.clone().invert();
+ for(const {mesh,leg,p,pairs} of legEdges)for(const cover of bellyCovers){
+  const transform=cover.inv.clone().multiply(mesh.matrixWorld);
+  const vertices=Array.from({length:p.count},(_,i)=>V().fromBufferAttribute(p,i).applyMatrix4(transform));
+  if(pairs.some(([a,b])=>intersects(cover,vertices[a],vertices[b]))){
+   const key=leg.name+' / '+cover.name,v=results.get(key)||{count:0,first:t,last:t};v.count++;v.last=t;results.set(key,v);
+  }
+ }
  for(const w of wheels){
   const m=w.mesh,p=m.geometry.attributes.position,center=V().setFromMatrixPosition(m.matrixWorld),old=previous.get(m),current=[];
   for(let row=0;row<p.count/81;row+=2)for(let j=0;j<80;j+=4){

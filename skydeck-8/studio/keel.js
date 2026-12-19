@@ -83,6 +83,7 @@ function shadeUnderside(root,shell){
   if(needsSwitch)occlusionSets.push([part.geometry.attributes.color,colors.slice(),clean]);
  }
 }
+const bodyDoorSplit=(v0,v1,articulated)=>Math.round((v0+v1)/2)+(articulated?1:0);
 // Remove a rectangular sub-grid from an indexed surface, retaining the exact
 // rim samples. Stitch sidewalls to the cut instead of painting a black rectangle.
 function gearWell(parent,surface,stride,u0,u1,v0,v1,roof){
@@ -122,7 +123,7 @@ function gearWell(parent,surface,stride,u0,u1,v0,v1,roof){
   }
  }
  if(layers&&!wing&&!nose&&!transfer){
-  const mid=Math.round((v0+v1)/2);
+  const mid=bodyDoorSplit(v0,v1,!!layers.rig);
   const track=Array.from({length:u1-u0+1},(_,i)=>at(u0+i,mid));
   line(layers.closed,jointMat,.012,track,6);
   line(layers.closed,jointMat,.012,rim,6);

@@ -37,7 +37,12 @@ for(const flap of match(/^flap-1-/)){
  p.applyMatrix4(flap.matrix);q.applyMatrix4(counterpart.matrix);q.x=-q.x;
  assert(p.distanceTo(q)<1e-6,flap.name+' must mirror the opposite wing');
 }
-const start=pose(0),mid=pose(.5);for(const re of [/Truck$/,/^noseLeg/,/^flap-/,/^spoiler-/,/-sleeve$/ ,/-fan$/, /^(doors|upper|cargo) /]){
+const start=pose(0);
+for(const cover of match(/^Cover Body /)){
+ const angle=cover.quaternion.angleTo(new T.Quaternion());
+ assert(angle>Math.PI/2&&angle<2,cover.name+' should hang alongside the strut');
+}
+const mid=pose(.5);for(const re of [/Truck$/,/^noseLeg/,/^flap-/,/^spoiler-/,/-sleeve$/ ,/-fan$/, /^(doors|upper|cargo) /]){
  const selected=match(re);assert(selected.length);for(const o of selected){let i=groups.indexOf(o);assert.notDeepEqual(mid[i],start[i],o.name)}}
 for(const o of match(/^Cover (Nose|Wheel) bay/))assert(o.quaternion.angleTo(new T.Quaternion())>1.5);
 const bodyTrucks=match(/^body.*Truck$/);

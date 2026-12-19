@@ -3,7 +3,8 @@
 function wellLeaves(layers,src,ix,stride,u0,u1,v0,v1,at,mat,side,nose,wing){
  const rig=layers.rig,transfer=!nose&&!wing&&u0===200;
  const along=wing?[v0,v1]:[u0,u1], across=wing?[u0,u1]:[v0,v1];
- const mid=Math.round((across[0]+across[1])/2);
+ // Place the strut-door seam inboard of the leg, not at the midpoint of the cutout.
+ const mid=!nose&&!wing&&!transfer?bodyDoorSplit(...across,true):Math.round((across[0]+across[1])/2);
  const span=nose?[[u0,81],[81,u1]]:[along];
  // 747-400 AMM 57-43-00 Fig. 2: outboard support fittings, then
  // a second hinge joining the two strut leaves. Angles fitted for this model.
@@ -25,7 +26,9 @@ function wellLeaves(layers,src,ix,stride,u0,u1,v0,v1,at,mat,side,nose,wing){
     if(outer)node.updateMatrix();else{node.updateMatrix();node.matrix.premultiply(wingCarrier.matrix);node.matrix.decompose(node.position,node.quaternion,node.scale)}
     return;
    }
-   const angle=(transfer?(outer?1.65:1.74):nose?1.68:2.45)*side*(outer?1:-1)*swing;
+   // The body leaves hang beside the strut; do not throw them back nearly
+   // flat against the belly. Keep the outer leaf flared slightly farther.
+   const angle=(transfer?(outer?1.65:1.74):nose?1.68:outer?1.87:1.72)*side*(outer?1:-1)*swing;
    rig.pivot(node,A,axis,angle);
   });
   if(wing&&outer)wingCarrier=leaf;
