@@ -600,7 +600,7 @@ function addEngines(K) {
     // viewer looking at that side; the patch is wrapped to the local cowl radius.
     for (const s of [side, -side]) {
       const a = s > 0 ? 0 : Math.PI;
-      if(K.freighter)decal(geDecal,1.41,a+.08*s,1.66,1.66,s);
+      if(K.freighter)decal(geDecal,1.48,a+.08*s,2.03,2.03,s);
       else decal(geDecal, 1.88, a+0.13*s, 0.48, 0.48, s);
       decal(cautionDecal, 0.87, a+0.15*s, 0.66, 0.17, s);
       decal(serviceDecal, 2.82, a-0.34*s, 0.34, 0.16, s, sleeve);
