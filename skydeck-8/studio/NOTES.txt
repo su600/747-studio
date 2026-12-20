@@ -48,6 +48,8 @@ SKYDECK  /  PHOTO STUDIO    ·    BOEING 747-8I & 747-8F
 照片与涂装依据（照片和原厂图纸仅用于目视参照，不打包分发）
   国航 B-2485，micka2b，2024-02-14 EDDF： https://www.airport-data.com/aircraft/B-2485.html  ·  https://image.airport-data.com/aircraft/001812339.jpg
   汉莎 D-ABYA，ClaytonEddy，2026-06-29 KSFO：https://www.airport-data.com/aircraft/D-ABYA.html  ·  https://image.airport-data.com/aircraft/001941462.jpg
+  顺丰 B-2423（747-400ERF，与 B-2422 同款涂装），Wikimedia Commons：左舷离场 https://commons.wikimedia.org/wiki/File:SF_Airlines_747-400F_Departing_LAX_for_Shenzhen_(55144800214).jpg  ·  右舷进近 https://commons.wikimedia.org/wiki/File:Frankfurt_Airport_SF_Airlines_Boeing_747-4EVERF_B-2423_(DSC02209).jpg
+    类比到 747-8F：机头横向细条纹向后上扬至尾锥（前段白底深线、后段黑底浅线），前下腹红色楔形止于翼根，后段红带自翼根上方升至垂尾根部红色楔形，后机身上部与垂尾为黑色；两侧徽标均靠机头、字标在后。未绘注册号与翼梢小翼徽标（747-8 为斜削翼尖）。
   风挡正面参考 D-ABYH：https://image.airport-data.com/aircraft/001963945.jpg
   风挡与客门侧面参考 D-ABYC：https://image.airport-data.com/aircraft/001940573.jpg
   客门与舷窗参考 D-ABYA：https://image.airport-data.com/aircraft/001941461.jpg

@@ -92,19 +92,29 @@ function sfMark(c,r,inverse){
 }
 function sfRoundel({cx,center},z,y,r,inverse){center(z,y,()=>sfMark(cx,r,inverse))}
 function sfCargo(h,tools){
- const {cx,text,poly,rect,flag}=tools;
- // B-2422: white forebody, several fine converging stripes, dark tail and belly.
- const wave=(color,y,a,b,end)=>{cx.beginPath();cx.moveTo(-1,y);cx.bezierCurveTo(23,y-.12,37,a,49,b);cx.bezierCurveTo(57,b+.65,65,end-.24,76,end);cx.lineTo(76,0);cx.lineTo(-1,0);cx.fillStyle=color;cx.fill()};
- wave('#323842',4.78,4.42,6.14,8.68);wave('#fafafa',4.67,4.29,6.0,8.35);
- wave('#323842',4.52,4.14,5.82,8.11);wave('#fbfbfb',4.38,3.97,5.62,7.86);
- wave('#515760',4.23,3.78,5.4,7.59);wave('#e5e6e7',4.06,3.56,5.17,7.32);
- wave(sfInk,3.92,3.32,4.95,7.1);
- poly(sfInk,[45,5.58],[54,6.92],[58.8,8.82],[62,10],[76,11],[76,6.1],[56,5.23]);
- cx.beginPath();cx.moveTo(30,4.95);cx.bezierCurveTo(49,5.42,54,8.25,74,8.64);cx.lineTo(74,7.58);cx.bezierCurveTo(54,7.49,46,5.02,30,4.95);cx.fillStyle=scarlet;cx.fill();
- poly(scarlet,[11.95,2.83],[29,2.46],[42,2.95],[29,1],[12,1]);
- const logo=h<0?13.1:22.4, label=h<0?19.43:16.08;
- sfRoundel(tools,logo,6.49,1.49,false);
- text('AIRLINES',label,7.21,8.05,.99,'#16191e','900 120px Arial');
- Array.from('顺丰航空').forEach((ch,j)=>text(ch,label-h*(j-1.5)*2.19,5.83,1.32,.96,'#181b21','bold 120px "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif'));
+ const {cx,text,poly}=tools,night='#1b1f25',white='#f8f9fa';
+ // Real B-2422 / B-2423 747-400ERF scheme, stretched to the 747-8F stations: horizontal pinstripes
+ // on the forebody that climb to the tailcone, red lower-forward flank, and a red sweep which
+ // re-emerges above the wing root and runs into the base of the black fin.
+ const sweep=(y,end)=>{cx.moveTo(-1,y);cx.lineTo(29,y);cx.bezierCurveTo(41,y,50,y+(end-y)*.42,60,y+(end-y)*.7);cx.bezierCurveTo(66,y+(end-y)*.86,71,end-.1,77,end)};
+ const below=(color,y,end)=>{cx.beginPath();sweep(y,end);cx.lineTo(77,0);cx.lineTo(-1,0);cx.closePath();cx.fillStyle=color;cx.fill()};
+ // Black after-body: everything between the white crown boundary and the top pinstripe.
+ cx.beginPath();cx.moveTo(33,4.7);cx.bezierCurveTo(43,5.5,51,7.3,57.6,8.95);cx.lineTo(61.2,10.6);cx.lineTo(77,10.6);cx.lineTo(77,4.7);cx.closePath();cx.fillStyle=night;cx.fill();
+ // Dark lines thicken downwards on the white nose; aft, the gaps read as light lines on black.
+ const fade=cx.createLinearGradient(36,0,58,0);fade.addColorStop(0,white);fade.addColorStop(1,'#aeb4bc');
+ [[night,4.76,7.80],[white,4.715,7.62],[night,4.60,7.57],[white,4.545,7.40],[night,4.43,7.35],[fade,4.36,7.22],
+  [night,4.25,6.96],[white,4.165,6.86],[night,4.04,6.81],[white,3.94,6.70],[night,3.83,6.65]].forEach(a=>below(...a));
+ // Forward red flank: pointed behind the nose gear, widest where it meets the wing fairing.
+ cx.beginPath();cx.moveTo(9.4,1);cx.bezierCurveTo(10.6,2.5,13.2,3.24,17.5,3.3);cx.lineTo(30.5,3.3);cx.bezierCurveTo(33.5,3.2,35.4,2.3,36.4,1);cx.closePath();cx.fillStyle=scarlet;cx.fill();
+ // Aft red sweep: a needle over the wing root, flaring above the tailplane into the fin base.
+ cx.beginPath();cx.moveTo(32.5,5.12);cx.bezierCurveTo(44,5.75,54,7.55,62.2,8.62);cx.lineTo(64.6,8.86);cx.lineTo(77,12);
+ cx.lineTo(77,8.72);cx.bezierCurveTo(70,8.58,60,7.95,52,6.92);cx.bezierCurveTo(45,6.02,39,5.4,32.5,5.12);cx.closePath();cx.fillStyle=scarlet;cx.fill();
+ // Fine white keyline riding above the red where it leaves the wing.
+ cx.beginPath();cx.moveTo(34.5,5.34);cx.bezierCurveTo(42.5,5.86,49,6.84,54.5,7.94);cx.lineWidth=.034;cx.strokeStyle=white;cx.stroke();
+ // The roundel leads towards the nose on both sides, titles follow aft.
+ const logo=13.05,label=18.95;
+ sfRoundel(tools,logo,6.52,1.34,false);
+ text('AIRLINES',label,7.17,7.3,.9,'#16191e','900 120px Arial');
+ Array.from('顺丰航空').forEach((ch,j)=>text(ch,label-h*(j-1.5)*2.13,5.86,1.28,.93,'#181b21','bold 120px "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif'));
  text('BOEING 747-8F',6.35,5.18,2.24,.18,sfInk,'italic bold 120px Arial');
 }
