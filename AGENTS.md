@@ -2,7 +2,7 @@
 
 ## 先从这里找
 
-按问题跳读：[部件与几何](#部件与几何) · [场景、光线与拍摄](#场景光线与拍摄) · [动画与按钮](#动画与按钮) · [镜头与视角](#镜头与视角) · [修改与验证](#修改与验证)。
+按问题跳读：[部件与几何](#部件与几何) · [涂装与客货机切换](#涂装与客货机切换) · [场景、光线与拍摄](#场景光线与拍摄) · [动画与按钮](#动画与按钮) · [镜头与视角](#镜头与视角) · [修改与验证](#修改与验证)。
 
 - 下表路径均相对于 `skydeck-8/studio/`。先在对应文件搜符号，再按命中位置局部读取；不要先扫描全仓。
 - **根目录 `index.html` 是生成物**，内联 Three.js、源码和素材。不要手改、通读或直接输出完整 diff；排查界面请打开 `skydeck-8/studio/index.html`。`skydeck-8/three.min.js`、`archive/`、`dist/` 和 `resources/` 也不是日常搜索入口。
@@ -12,20 +12,43 @@
 
 | 目标 | 首查位置 | 改动联查 |
 |---|---|---|
+| 通用建模工具 | `geometry.js` → `loft`、`sheet`、`mesh`、`line`、`material` | `batch` 合并网格；装配顺序见 `viewer.js` → `assemble` |
 | 机身轮廓、机头、客货机驼峰 | `body.js` → `drawingSection`、`cross`、`section`、`addBody` | `viewer.js` → `setPaint`、`assemble` 负责变体切换；`keel.js` → `fairSection` 调整翼根附近的机腹截面 |
 | 一层、二层客窗与左右差异 | `body.js` → `addBody` 内 `rows`、`upperRows`、`windowAt` | `check-body.cjs` 检查二层左右数量、间距、货机版 |
 | 驾驶舱风挡、窗框、雨刷外观 | `body.js` → `addWindshield`；`mechanics.js` → `bladeMotion` | `actions.js` → `update` 的 `wipeTime` 控制节奏；`check-body.cjs`、`check-motion.cjs` |
 | 主客舱门、上层出口 | `body.js` → `ports`、`upperExit`、`door` | `mechanics.js` → `makeDoor`；`actions.js` → `row('doors'`、`row('upper'`、`focus` |
-| 货舱门、货机机鼻货门 | `body.js` → `addBody` 中传给 `makeDoor` 的 `'cargo'`；`Closed nose-loader perimeter` 是仅有轮廓的机鼻货门 | `actions.js` → `focus` 的 `cargo` 分支区分客机和货机镜头 |
+| 侧货门、下货舱门 | `body.js` → `addBody` 中传给 `makeDoor` 的 `'cargo'`；`mechanics.js` → `topHinged`、`strut` | `actions.js` → `focus` 的 `cargo` 分支按客货机切换镜头 30 |
+| 货机可开启机鼻 | `body.js` → `noseVisor`（`cargo Nose`）、`noseCutZ` 划分蒙皮、`bulkZ` 定位内衬、`nose-visor` 定位撑杆 | 货机与其他货门共用 `cargo`；改分界线时检查开合中间态、涂装接缝及机鼻附件归属 |
 | 前起落架、前轮、前收方向 | `gear.js` → `noseGear`、`legMotion` | `body.js` → `noseStart`、`noseEnd`、`noseRim`；`covers.js` → `wellLeaves` 的 `noseBay`；`check-gear.cjs` |
-| 翼下 / 机腹主轮、支柱、轮组倾转 | `gear.js` → `mainGear`（按 `wing` 分支）、`bodyClearance`；`keel.js` → `trucks` 是轮组基准位置 | `wings.js`、`body.js` 中的 `gearWell` 调用决定切口；`check-gear.cjs`、`check-motion.cjs` |
+| 翼下 / 机腹主轮、支柱、轮组倾转 | `gear.js` → `mainGear`（按 `wing` 分支）、`mainPose`、`bodyClearance`；`keel.js` → `trucks` 是轮组基准位置 | `wings.js`、`body.js` 中的 `gearWell` 调用决定切口；`check-gear.cjs`、`check-motion.cjs` |
 | 起落架盖板、舱壁、舱内硬件 | `covers.js` → `wellLeaves`（`Cover Wing` / `Body` / `Wheel bay` 等）；`keel.js` → `gearWell`、`bodyDoorSplit` | `underside.js` → `wellHardware`；`actions.js` → `update` 切换 `stance.open` / `stance.closed`；`check-gear.cjs` |
-| 机翼轮廓、翼尖、前缘活动面 | `wings.js` → `stations`、`section`、`point`、`slats` | 改翼面网格保留 `fixedWingSkin` 标记，跑 `check-gear.cjs` |
+| 翼下主起落架净空 | `covers.js` → `strutPassage`、`release`；`wings.js` → `gearWell`；`gear.js` → `mainPose` | `check-wing-gear.cjs` 检查支柱与上翼面；`check-gear.cjs` 另查舱盖、轮胎和舱内结构 |
+| 机翼轮廓、翼尖 | `wings.js` → `stations`、`section`、`point` | 改翼面网格保留 `fixedWingSkin` 标记，跑 `check-gear.cjs` |
+| 前缘克鲁格襟翼与吊挂间隙 | `wings.js` → `kruegerZones`、`slatGroups`、`slats`、`deployPose` | 与后缘共用 `flaps`；`check-slat-pylon.cjs` 抽查 22 块前缘面板与 4 个吊挂、固定翼面 |
 | 后缘襟翼、扰流板、副翼 | `wings.js` → `inboardFlaps`、`outboardFlaps`、`cutChord`、`flapPanel`、`spoilers`、`ailerons` | 同文件核对蒙皮切口、`hinge` 和活动面体积；`check-flap-clearance.cjs`、`check-motion.cjs` |
-| 翼下襟翼导轨整流罩 | `wings.js` → `tracks`、`fairing`、`flapPanel` 内 `mounts` | 固定前段留在翼上，后段在襟翼主段组内；`check-flap-clearance.cjs` |
+| 翼下襟翼导轨整流罩 | `wings.js` → `tracks`、`canoeSection`、`canoeCollar`、`fairing`、`flapPanel` 内 `mounts` | `blister: true` 是翼下鼓包；固定前段留在翼上，`moving: true` 后段随襟翼运动；`check-flap-clearance.cjs` |
 | 发动机短舱、吊挂、风扇、反推 | `engines.js` → `addEngines`、`engine`；搜 `-fan`、`-sleeve`、`-blocker-` 找活动件 | `actions.js` → `thrust` / `reverse`；`check-motion.cjs` |
 | 垂尾、平尾、标志 | `tail.js` → `addTail`、`fin`；`paint.js` → `repaint` | 涂装素材/专用绘制看 `emblems.js`、`special.js`、`ana.js`、`boeing.js` |
 | 航行灯与亮度 | `wings.js` 内搜 `redLamp`、`greenLamp`、`whiteLamp`；`viewer.js` → `positionLamp`、`updatePositionLamps` | `check-position-lights.cjs` |
+
+## 涂装与客货机切换
+
+`viewer.js` → `init` 建立菜单，`setPaint(i)` 更新名称、缩略图和说明，再调用 `paint.js` → `repaint`。只有切入或切出 `i===4` 才清理旧模型、调用 `assemble` 并恢复动作姿态。改编号要同时核对 `brandNames`、`brandLogos`、`#caption`、导出文件名和 `repaint` 的配色数组。
+
+| 编号 / 涂装 | 绘制入口（除注明外在 `paint.js`） |
+|---|---|
+| 0 国航、1 汉莎常规 | `repaint` 的机身和垂尾分支；图标见 `emblems.js` |
+| 2 空军一号旧版、7 2026 新版 | 分开查 `i===2` 和 `i===7`；新版另查 `af1Navy`、`af1Seal`、`usafRoundel`、`wavingUsFlag` |
+| 3 汉莎百年 | `special.js` → `craneCentury`、`craneLowerY`、`craneTailY`；垂尾及机腹另查 `repaint` 的 `i===3` |
+| 4 顺丰 747-8F | `special.js` → `sfCargo`；参考 B-2422 / B-2423 的 747-400ERF 涂装，不是实机 747-8F 注册号 |
+| 5 ANA、6 波音 | `ana.js` → `anaBody`、`anaFin`；`boeing.js` → `sunriseBody`、`sunriseFin` |
+
+### 顺丰线条与标志
+
+- `sfCargo` 内的 `ribbon` 按 `[纵向站位, 基准高度, 局部宽度]` 绘制三次贝塞尔曲线，单位为米。首点之后每组三点为两个控制点和终点。改控制点数量时同步调整 `rim` 或 `spread`，否则边界会出现无效坐标。
+- 机头黑白细线沿 `upper` 上扬，`rim` 控制顶部灰边；`red` 是从前腹到尾锥的红带；`lower` 由红带下缘和 `spread` 推导，控制后段银灰线束。上下两组不是同一条贯通线。`sfFinRoot` 由机身与垂尾共用，改完检查交界。
+- `sfMark` 是共用圆标，`sfRoundel` 定位机身和垂尾标志；发动机另查 `engines.js` → `geDecal` 的 `K.freighter` 分支。`paint.js` → `raster` 的 `center` 负责文字朝向，别把整张纹理镜像。
+- 视觉复查：页面加载完成后依次调用 `setPaint(4)`、`select(1)`，再用 `select(10)` 看另一侧。核对机头字标顺序、翼根遮挡、尾部收线和垂尾接缝；切回 `setPaint(0)` 检查客机恢复。几何脚本不验证图案是否吻合照片。
 
 ## 场景、光线与拍摄
 
@@ -41,6 +64,7 @@
 | 5 草原河流 | `environments.js` → `groundTexture` 内 `kind === 5` 和 `river` |
 | 天空色、雾、时段 | `environments.js` → `makeSky`、`fogColors`；`viewer.js` → `timeTo`、`skies`；`photography.js` → `looks`、`setTime`、`tintWorld` |
 | 四发航迹云 | `viewer.js` → `syncTrails`、`setTrailMode`、`settleTrailRequest`（场景/收轮联锁）；`photography.js` → `record`、`shapeTrails`、`resetTrails`；`check-cruise-trails.cjs` |
+| 姿态联动舵面 | `actions.js` → `update` 读取 `attitude.state()`，搜 `wantAil`、`wantElev`、`wantRud`；`wings.js` → `aileronAngle`，`tail.js` → `elevator`、`rudder` |
 | 拍照、预览、保存 | `viewer.js` → `#shot` 绑定、`previewPhoto`、`download`；`index.html` → `#snapshot` |
 | GLB、尺寸标注 | `viewer.js` → `exportModel`、`#glb` 绑定；`exporter.js` 为导出器；`dimensions.js` → `make`、`draw`、`project` |
 
@@ -79,7 +103,8 @@
 ## 修改与验证
 
 - 机体坐标单位是米：`+z` 指向机尾，`+x` 指向右舷，`y=0` 是地面。`gear=0` 放下，`gear=1` 收起。改运动件时一起核对蒙皮切口、相邻零件和中间姿态；已有抽样测试不等同于实机尺寸或连续碰撞认证。需要参考资料时只读 `NOTES.txt` 对应段落。
+- 机腹截面、轮舱开口和轮胎接地另跑 `check-keel.cjs`。改多处结构时，基础回归用 `check-body.cjs`、`check-keel.cjs`、`check-motion.cjs`，再按上表选净空检查。
 - 从仓库根目录运行 `python3 skydeck-8/studio/pack.py` 重建发布 HTML，再按上表运行 `node skydeck-8/studio/check-名称.cjs`。几何检查使用仓库自带 Three.js；`check-cruise-trails`、`check-position-lights`、`check-runway-turntable` 三项另需 Playwright/Chrome，当前脚本使用环境专用路径。长测试保留日志，不必把完整输出读入上下文。
 - 仅改文档不需要重新打包或重新部署。发布应用改动时更新根目录 `sw.js` 的 `VERSION`，按 `README.md` 的 PWA 部署段更新 `/studio/` 静态资源，并对照线上响应验证版本；不要发布整个仓库。
 
-> 由 **Pi Agent** 使用 **gpt-6.2-sol（github-copilot）** 生成 · 2026-12-19 14 CST
+> 由 **Pi Agent** 使用 **gpt-6.3-astra（github-copilot）** 生成 · 2026-12-20 15 CST
