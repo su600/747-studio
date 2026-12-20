@@ -185,7 +185,7 @@ function repaint(i,res=8192){
    if(i===5)anaFin(h,tools);
    if(i===6)sunriseFin(h,tools);
    if(i===3)img('bird',69.98,13.56,4.36,4.36);
-   if(i===4){rect(55,8,25,13,'#1b1f25');poly(scarlet,[64.6,8.86],[69.3,9.29],[73,10.34],[77,12.7],[77,8],[64.6,8]);sfRoundel(tools,70.45,13.74,2.84,true)}
+   if(i===4){rect(55,8,25,13,'#181b21');sfFinRoot(cx);sfRoundel(tools,70.45,13.74,2.84,true)}
    if(i===0)img('ph',69.91,13.49,4.39,5.06);
    if(i===1){
     // Keep dorsal fin fillet forward of the straight leading-edge sweep crisp white to match fuselage.

@@ -7122,31 +7122,49 @@ function sfMark(c,r,inverse){
  c.fillStyle=scarlet;c.beginPath();c.arc(.47,.155,.137,0,tau);c.fill();c.restore();
 }
 function sfRoundel({cx,center},z,y,r,inverse){center(z,y,()=>sfMark(cx,r,inverse))}
+// Use the same rising red boundary on the projected fuselage and fin textures.
+function sfFinRoot(cx){
+ cx.beginPath();cx.moveTo(62,8.28);cx.bezierCurveTo(67,8.67,70,9.65,74,11.92);
+ cx.lineTo(74,8.54);cx.lineTo(62,8.28);cx.fillStyle=scarlet;cx.fill();
+}
 function sfCargo(h,tools){
- const {cx,text,poly}=tools,night='#1b1f25',white='#f8f9fa';
- // Real B-2422 / B-2423 747-400ERF scheme, stretched to the 747-8F stations: horizontal pinstripes
- // on the forebody that climb to the tailcone, red lower-forward flank, and a red sweep which
- // re-emerges above the wing root and runs into the base of the black fin.
- const sweep=(y,end)=>{
-  // The ribbons spread out under the stabilizer before converging at the tailcone.
-  const crest=7.84-(4.78-y)*1.24;
-  cx.moveTo(-1,y);cx.lineTo(29,y);cx.bezierCurveTo(43,y,55,crest,65,crest);
-  cx.bezierCurveTo(70,crest,74,end,77,end);
- };
- const below=(color,y,end)=>{cx.beginPath();sweep(y,end);cx.lineTo(77,0);cx.lineTo(-1,0);cx.closePath();cx.fillStyle=color;cx.fill()};
- // Black after-body: everything between the white crown boundary and the top pinstripe.
- cx.beginPath();cx.moveTo(33,4.7);cx.bezierCurveTo(43,5.5,51,7.3,57.6,8.95);cx.lineTo(61.2,10.6);cx.lineTo(77,10.6);cx.lineTo(77,4.7);cx.closePath();cx.fillStyle=night;cx.fill();
- // Dark lines thicken downwards on the white nose; aft, the gaps read as light lines on black.
- const silver=cx.createLinearGradient(36,0,58,0);silver.addColorStop(0,white);silver.addColorStop(1,'#bac2cc');
- [[night,4.78,7.83],[silver,4.69,7.74],[night,4.42,7.53],[white,4.29,7.42],
-  [night,4.06,7.27],[white,3.89,7.14],[night,3.71,7.03],[silver,3.49,6.86],[night,3.36,6.78]].forEach(a=>below(...a));
- // Forward red flank: pointed behind the nose gear, widest where it meets the wing fairing.
- cx.beginPath();cx.moveTo(8.4,1);cx.bezierCurveTo(9.6,2.4,13.2,2.98,17.5,3.02);cx.lineTo(30.5,3.02);cx.bezierCurveTo(33.5,3.2,35.4,2.3,36.4,1);cx.closePath();cx.fillStyle=scarlet;cx.fill();
- // Aft red sweep: a needle over the wing root, flaring above the tailplane into the fin base.
- cx.beginPath();cx.moveTo(32.5,5.12);cx.bezierCurveTo(44,5.75,54,7.55,62.2,8.62);cx.lineTo(64.6,8.86);cx.lineTo(77,12);
- cx.lineTo(77,8.72);cx.bezierCurveTo(70,8.58,60,7.95,52,6.92);cx.bezierCurveTo(45,6.02,39,5.4,32.5,5.12);cx.closePath();cx.fillStyle=scarlet;cx.fill();
- // Fine white keyline riding above the red where it leaves the wing.
- cx.beginPath();cx.moveTo(34.5,5.34);cx.bezierCurveTo(42.5,5.86,49,6.84,54.5,7.94);cx.lineWidth=.034;cx.strokeStyle=white;cx.stroke();
+ const {cx,text}=tools,night='#181b21',white='#f8f9fa';
+ // B-2423 departure, port side. Cubic controls [station, reference height, local width]
+ // in metres. Both edges use the same stations so a taper cannot invert on a bend.
+ function ribbon(path,ink,top,bottom){
+  const edge=(p,k)=>[p[0],k===null?0:p[1]-p[2]*k];
+  cx.beginPath();cx.moveTo(...edge(path[0],top));
+  for(let i=3;i<path.length;i+=3)cx.bezierCurveTo(...edge(path[i-2],top),...edge(path[i-1],top),...edge(path[i],top));
+  cx.lineTo(...edge(path[path.length-1],bottom));
+  for(let i=path.length-4;i>=0;i-=3)cx.bezierCurveTo(...edge(path[i+2],bottom),...edge(path[i+1],bottom),...edge(path[i],bottom));
+  cx.closePath();cx.fillStyle=ink;cx.fill();
+ }
+ // The nose comb stays level through Door 1L. Its white gaps climb ABOVE the red
+ // at the wing and pinch out against the crown, not under the stabilizer.
+ const upper=[[-1,4.55,1],[6,4.55,1],[12,4.55,1],[17,4.55,1],
+  [23,4.55,1],[28,5.02,1.06],[36,6.12,1.06],
+  [44,7.22,1.06],[48,7.91,.77],[54,8.39,.43],
+  [57,8.63,.26],[59,8.92,0],[61,9.4,0],
+  [63,9.88,0],[69,10,0],[77,10,0]];
+ ribbon(upper,night,0,null);
+ const grey=cx.createLinearGradient(12,0,55,0);
+ grey.addColorStop(0,'#484a4d');grey.addColorStop(.55,'#93979c');grey.addColorStop(1,'#55585e');
+ const rim=[.15,.15,.15,.15,.15,.43,.44,.45,.30,.13,.045,0,0,0,0,0];
+ ribbon(upper.map(([z,y],i)=>[z,y,rim[i]]),grey,-1,0);
+ for(const [a,b] of [[0,.18],[.32,.47],[.65,.77]])ribbon(upper,white,a,b);
+ // One red flank from behind the nose gear to the APU. Its slope levels off
+ // aft of the cargo door, leaving a narrow black margin below the cone.
+ const red=[[7.8,2.24,0],[12,2.91,.43],[17,2.92,.55],[22,3.05,.56],
+  [29,3.232,.574],[34,4.16,.62],[42,5.72,.66],
+  [50,7.28,.70],[52,7.55,.70],[58,8.02,.74],
+  [64,8.49,.78],[69,8.76,.85],[75,9.06,.9]];
+ ribbon(red,scarlet,0,1);
+ sfFinRoot(cx);
+ // Separate silver / white / white / graphite fan BELOW the red. Offset its
+ // top edge from the red underside; compress the fan as the tailcone narrows.
+ const spread=[0,0,0,0,.05,.53,.87,1.13,1.09,1.04,.96,.78,.61];
+ const lower=red.map(([z,y,w],i)=>[z,y-w-.37*spread[i],spread[i]]);
+ for(const [color,a,b] of [['#a5a9ae',0,.38],[white,.61,.77],['#e1e4e7',.98,1.16],['#60646b',1.48,1.96]])ribbon(lower,color,a,b);
  // The roundel leads towards the nose on both sides, titles follow aft.
  const logo=13.05,label=19.55;
  sfRoundel(tools,logo,6.79,1.61,false);
@@ -7426,7 +7444,7 @@ function repaint(i,res=8192){
    if(i===5)anaFin(h,tools);
    if(i===6)sunriseFin(h,tools);
    if(i===3)img('bird',69.98,13.56,4.36,4.36);
-   if(i===4){rect(55,8,25,13,'#1b1f25');poly(scarlet,[64.6,8.86],[69.3,9.29],[73,10.34],[77,12.7],[77,8],[64.6,8]);sfRoundel(tools,70.45,13.74,2.84,true)}
+   if(i===4){rect(55,8,25,13,'#181b21');sfFinRoot(cx);sfRoundel(tools,70.45,13.74,2.84,true)}
    if(i===0)img('ph',69.91,13.49,4.39,5.06);
    if(i===1){
     // Keep dorsal fin fillet forward of the straight leading-edge sweep crisp white to match fuselage.
