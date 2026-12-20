@@ -10,7 +10,7 @@ function raster(m,w,h,bounds,side,draw){
  const img=(k,z,y,d,a)=>center(z,y,()=>{if(k==='ph'||k==='bird')cx.scale(-side,1);cx.drawImage(images[k],-d/2,-a/2,d,a)});
  function text(t,z,y,d,a,col,font='bold 120px Arial'){center(z,y,()=>{cx.fillStyle=col;cx.font=font;cx.textAlign='center';cx.textBaseline='middle';cx.scale(d/cx.measureText(t).width,a/90);cx.fillText(t,0,5)})}
  function star(x,y,r,n=5){cx.beginPath();for(let i=0;i<2*n;i++){const a=i*PI/n-PI/2;cx.lineTo(x+r*Math.cos(a)*(i%2?.4:1),y+r*Math.sin(a)*(i%2?.4:1))}cx.fill()}
- function flag(z,y,d,us){center(z,y,()=>{const a=d*(us?.526:.665);cx.translate(-d/2,-a/2);cx.scale(d,a);
+ function flag(z,y,d,us){center(z,y,()=>{cx.scale(-side,1);const a=d*(us?.526:.665);cx.translate(-d/2,-a/2);cx.scale(d,a);
   if(us){cx.fillStyle='#f9f7ec';cx.fillRect(0,0,1,1);cx.fillStyle='#ad2335';for(let i=0;i<13;i+=2)cx.fillRect(0,i/13,1,1/13);cx.fillStyle='#152c51';cx.fillRect(0,0,.407,7/13);cx.fillStyle='white';for(let i=0;i<9;i++)for(let j=0;j<(i%2?5:6);j++)star(.033+j*.068+(i%2)*.034,.055+i*.053,.016)}
   else{cx.fillStyle='#df0b1f';cx.fillRect(0,0,1,1);cx.fillStyle='#ffed3c';cx.scale(.67,1);star(.25,.245,.147);for(let [x,b] of [[.49,.095],[.586,.197],[.59,.345],[.49,.45]])star(x,b,.05)}
  })}
@@ -61,17 +61,23 @@ function repaint(i,res=8192){
     const heavier=(key,z,y,w,h,r)=>center(z,y,()=>{
      for(const [x,v] of [[-r,0],[r,0],[0,-r],[0,r],[0,0]])cx.drawImage(images[key],-w/2+x,-h/2+v,w,h);
     });
-    heavier('air',19.8,7.44,7.25,.981,.012);
-    heavier('cn',31.48,7.46,13.5,1.124,.018);
+    if(h<0){
+     heavier('air',19.8,7.44,7.25,.981,.012);
+     heavier('cn',31.48,7.46,13.5,1.124,.018);
+    }else{
+     heavier('cn',23.15,7.46,13.5,1.124,.018);
+     heavier('air',34.80,7.44,7.25,.981,.012);
+    }
     text(reg,57.22,6.94,2.37,.38,ink);text('BOEING 747-8',62.86,6.01,2.82,.227,'white','italic bold 120px Arial');
    }else if(i===1){
     poly(blue,[52.56,1],[57.59,5.85],[61.46,9.25],[69.86,10],[72.9,7.06],[70.1,4.3],[64.84,1]);
-    img('lh',15.41,7.213,10.05,1.431);
-    center(6.01,7.21,()=>{
+    // 2018 Lufthansa redesign (D-ABYA): pure wordmark between decks + small Door 1 welcome crane.
+    img('lh',15.65,7.14,7.90,1.04);
+    center(8.62,6.18,()=>{
      const icon=document.createElement('canvas');icon.width=icon.height=256;
      const pen=icon.getContext('2d');pen.drawImage(images.bird,0,0,256,256);
      pen.globalCompositeOperation='source-in';pen.fillStyle=blue;pen.fillRect(0,0,256,256);
-     cx.scale(-h,1);cx.drawImage(icon,-.433,-.433,.866,.866);
+     cx.scale(-h,1);cx.drawImage(icon,-.19,-.19,.38,.38);
     });
     for(const z of ports.slice(0,2))rect(z+.62,mainDeck.row-.163,.255,.327,'#ffc02b');
     text(reg,52.81,5.28,2.11,.348,ink);
@@ -95,7 +101,7 @@ function repaint(i,res=8192){
    // Small exit stencils, fuselage lap seams, drain and access covers.
    // The upper escape hatch interrupts the large lettering on the LH fuselage.
    if(i<3)rect(upperExit-upperDeck.width/2,upperDeck.sill,upperDeck.width,upperDeck.height,ivory);
-   for(const z of i===4?[]:ports){
+   for(const z of (i===4?(h<0?[ports[0]]:[]):ports)){
     const {sill,row}=mainDeck,print=i===1&&z<57?ink:'#f5f6f7';
     text('EXIT',z,row+.436,.193,.055,'#b93937');text('OPEN',z-.141,row+.276,.172,.047,print);
     rect(z-.535,sill-.048,1.07,.041,'#4a5057');

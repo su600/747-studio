@@ -73,9 +73,30 @@ const upperExit=15.37, blankPanel=paint.clone(), blankSeal=nickel.clone();
 const radomeStation=1.018;
 function addBody(parent,lacquer,rig=null,freighter=false){
  bodyFreighter=!!freighter;
+ const noseVisor=freighter&&rig?rig.moving('cargo Nose',(node,s)=>{
+  pivot(node,[0,8.10,4.00],[1,0,0],1.16*smooth(s.cargo));
+ }):null;
  const rim=seq(208,t=>V(...section(radomeStation,t*tau,.0025))).slice(0,-1);
  const joint=new T.CatmullRomCurve3(rim,true,'centripetal');
- mesh(parent,new T.TubeGeometry(joint,208,.005,8,true),material(0x7a8390,.25,.43));
+ mesh(noseVisor||parent,new T.TubeGeometry(joint,208,.005,8,true),material(0x7a8390,.25,.43));
+ if(noseVisor){
+  // Sealed avionics bulkhead below cargo floor (y<4.92) & recessed main-deck hold above (D6-58326-3 §2.7.8).
+  const cutAt=a=>4.02+.34*Math.sin(a*.88)+.16*smooth(a/PI);
+  for(const s of [-1,1]){
+   const bulkZ=a=>{const [,y]=section(4.2,a);return cutAt(a)+(y>4.92?.85:.05)};
+   sheet(parent,cabinShade,1,36,(u,v)=>{const a=PI*v,z=bulkZ(a),[x,y]=section(z,a,-.035);return [s*x*u,y,z]},s>0);
+   sheet(parent,lining,6,36,(u,v)=>{const a=PI*v,z=mix(cutAt(a)+.01,bulkZ(a),u),[x,y]=section(z,a,-.03);return [s*x,y,z]},s>0);
+   sheet(noseVisor,jamb,1,28,(u,v)=>{const a=PI*v,z=cutAt(a)-.03,[x,y]=section(z,a,-.03);return [s*x*(.86+.14*u),y,z]},s<0);
+   const base=[s*1.82,5.42,4.35],lug=[s*1.76,5.88,3.82];
+   const jack=rig.moving(`Hinge ${s}-nose-visor`,(node,st)=>{
+    node.visible=st.cargo>.02;
+    const endP=V(...lug).applyQuaternion(noseVisor.quaternion).add(noseVisor.position),d=endP.clone().sub(V(...base));
+    node.position.copy(V(...base)).lerp(endP,.5);node.scale.z=Math.max(.01,d.length());node.quaternion.setFromUnitVectors(V(0,0,1),d.normalize());
+   });
+   panel(jack,metal,[0,0,0],[.055,.055,1]);
+  }
+  panel(parent,metal,[0,4.94,4.82],[3.52,.08,1.02]);
+ }
  for(const h of [-1,1]){
   // Close spacing near the radome. Project the livery orthogonally, not by polar angle.
   const shellHalf=sheet(parent,lacquer[h],420,160,(u,v)=>{
@@ -137,9 +158,10 @@ function addBody(parent,lacquer,rig=null,freighter=false){
     if(ports.some(p=>Math.abs(z-p)<mainDeck.width/2+.23))continue;
     windowAt(z,mainDeck.row,.281,.376,blanks.includes(i)?'plug':'cabin');
   }
-  // 747-8I: 10 windows ahead of the exit on either side. The port stairwell
-  // has two isolated aft windows; the starboard row has 16 continuous windows.
-  const upperRows=freighter?[[9.856,10],[16.395,3]]:
+  // 747-8I: 10 windows ahead of the exit on either side; port stairwell has
+  // two isolated aft windows, starboard has 16 continuous windows.
+  // 747-8F (D6-58326-3 §2.2.1): 3 supernumerary windows per side, no forward cabin row.
+  const upperRows=freighter?[[11.15,3]]:
     h<0?[[9.856,10],[16.395,15],[25.539,2]]:[[9.856,10],[16.395,16]];
   for(const [start,count] of upperRows){
     for(let i=0;i<count;i++)windowAt(start+i*.508,upperDeck.row,.267,.329);
@@ -171,8 +193,12 @@ function addBody(parent,lacquer,rig=null,freighter=false){
     if(!upper)path(red,.009,z-.122,z+.122,row+.372,.016);
     parent=fixed;
   }
+  // D6-58326-3 §2.7.1 Note (1): 1 passenger door (left side only) on 747-8F;
+  // 10 passenger doors (5 each side) on 747-8I; starboard 8.0 m crew exit on 747-8F.
   if(!freighter)ports.forEach((z,i)=>door(z,mainDeck,i+1));
-  door(upperExit,upperDeck,1);
+  else if(h===-1)door(ports[0],mainDeck,1);
+  if(!freighter)door(upperExit,upperDeck,1);
+  else if(h===1)door(8.0,{sill:7.82,width:.82,opening:.72,height:1.42,row:8.54},1);
   // Illustrative 134 x 120 inch main-deck cargo leaf, port side only.
   if(freighter&&h===-1){
     const z=50.9,w=3.40,H=3.05,y=5.005+H/2;
@@ -193,16 +219,25 @@ function addBody(parent,lacquer,rig=null,freighter=false){
   }
   addWindshield(parent,h,rig);
   if(freighter){
-    // Closed nose-loader perimeter only: runs over the nose and under the keel,
-    // clear of the separate radome seam. It is not an animated opening.
-    line(parent,seam,.014,seq(100,t=>{
-      const a=PI*t,z=3.65+2.9*smooth(t/.5)-.2*smooth((t-.5)/.5);
-      const [x,y]=section(z,a,.015);return [h*x,y,z];
+    // Nose cargo visor cut ahead of the windshield & nose well (D6-58326-3 §2.7.8).
+    const noseCutZ=a=>4.02+.34*Math.sin(a*.88)+.16*smooth(a/PI);
+    if(noseVisor){
+      const g=shellHalf.geometry,pos=g.attributes.position,ix=g.index.array,visor=[],aft=[];
+      for(let k=0;k<ix.length;k+=3){
+        const a=ix[k],b=ix[k+1],c=ix[k+2],zc=(pos.getZ(a)+pos.getZ(b)+pos.getZ(c))/3;
+        const ang=PI*((a%161+b%161+c%161)/3)/160;
+        (zc<noseCutZ(ang)?visor:aft).push(a,b,c);
+      }
+      g.setIndex(aft);copiedFaces(noseVisor,g,visor,lacquer[h],0);
+    }
+    line(noseVisor||parent,seam,.013,seq(96,t=>{
+      const a=PI*t,z=noseCutZ(a),[x,y]=section(z,a,.013);return [h*x,y,z];
     }),7);
   }
   // Pitot probes, static ports and skin joints.
   for(const [z,y] of [[3.53,5.02],[4.18,5.14],[5.54,4.55]]){
-   const p=skin(z,y,h,.02);oval(parent,nickel,p,[.035,.089,.18]);line(parent,metal,.026,[p,[p[0]+h*.18,y,z-.06],[p[0]+h*.22,y,z-.39]],9)}
+   const host=noseVisor&&z<4.05?noseVisor:parent;
+   const p=skin(z,y,h,.02);oval(host,nickel,p,[.035,.089,.18]);line(host,metal,.026,[p,[p[0]+h*.18,y,z-.06],[p[0]+h*.22,y,z-.39]],9)}
   for(const z of [7.35,12.62,18.4,23.52,28.2,33.92,40,45.31,51.9,56.66,62.4,65.33,71.8]){
     // Do not draw the fuselage joint through the freighter cargo leaf.
     if(freighter&&h===-1&&z===51.9)continue;

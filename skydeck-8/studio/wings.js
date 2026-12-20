@@ -155,17 +155,27 @@ function addWings(K) {
     pod.userData.flapFairing = moving ? 'tail' : 'fixed';
   }
 
-  // Approximate span stations: inboard double-slotted flap, inboard
-  // aileron, outboard single-slotted flap, and outboard aileron. Panel and
-  // guide dimensions are illustrative rather than factory measurements.
-  const inboardFlaps = [[3.50, 7.55], [7.67, 11.75]];
-  const outboardFlaps = [[16.19, 20.30], [20.42, 24.60]];
+  // Span stations from Boeing D6-58326-3 §2.2: one continuous inboard
+  // double-slotted flap, inboard aileron, one continuous outboard
+  // single-slotted flap, and outboard aileron, with four visible underwing
+  // flap track fairings per wing (one inboard, three outboard).
+  const inboardFlaps = [[3.50, 11.75]];
+  const outboardFlaps = [[16.19, 24.60]];
   const ailerons = [[11.90, 16.04], [24.76, 32.50]];
   const trailing = [...inboardFlaps, ...outboardFlaps, ...ailerons];
   const cutChord = ([a]) => outboardFlaps.some(([start]) => start === a) ? .74 : .76;
-  const tracks = [[7.45, 1.25], [10.45, 1.16], [17.6, 0.94], [21.7, 0.80], [24.2, 0.65]];
-  const slatBreaks = [3.1, 5.9, 8.7, 11.5, 14.4, 17.4, 20.4, 23.4, 26.4, 29.4, 31.5, 33.65];
-  const slats = slatBreaks.slice(1).map((b, i) => [slatBreaks[i] + 0.055, b - 0.055]);
+  const tracks = [[7.55, 1.25], [17.6, 0.94], [21.7, 0.80], [24.2, 0.65]];
+  // Lower-surface Krueger flaps in three spanwise groups clearing the
+  // inboard (|x|=11.93 m) and outboard (|x|=21.18 m) GEnx-2B nacelles/pylons,
+  // with zone chord fractions giving a realistic ~0.56 m physical chord.
+  const kruegerZones = [[3.10, 10.60, 0.064], [13.20, 20.05, 0.094], [22.30, 31.86, 0.138]];
+  const slatGroups = [
+    [[3.10, 5.60, 8.10, 10.60], 0.064],
+    [[13.20, 14.91, 16.62, 18.34, 20.05], 0.094],
+    [[22.30, 24.69, 27.08, 29.47, 31.86], 0.138]
+  ];
+  const slatBreaks = slatGroups.flatMap(([g]) => g);
+  const slats = slatGroups.flatMap(([g, q1]) => g.slice(1).map((b, i) => [g[i] + 0.055, b - 0.055, q1]));
   const spoilerBreaks = [4.25, 7.72, 11.19, 14.66, 18.13, 21.60, 25.05];
   const spoilers = spoilerBreaks.slice(1).map((b, i) => [spoilerBreaks[i] + 0.06, b - 0.06]);
 
@@ -181,15 +191,17 @@ function addWings(K) {
     xs.push(4.63, 6.37, 34.2);
     const nq = 48;
     const qs = Array.from({length: nq + 1}, (_, j) => (1 - Math.cos(Math.PI * j / nq)) / 2);
-    xs.push(...slatBreaks, ...slats.flat(), ...trailing.flat(),
+    xs.push(...kruegerZones.flatMap(([a, b]) => [a, b]), ...slatBreaks,
+      ...slats.flatMap(([a, b]) => [a, b]), ...trailing.flat(),
       ...trailing.flatMap(([a, b]) => [a + 0.055, b - 0.055]),
       ...spoilerBreaks, ...spoilers.flat());
-    qs.push(0.138, 0.145, 0.505, 0.51, 0.73, 0.735, 0.74, 0.745, 0.76, 0.765, 0.895, 0.898);
+    qs.push(0.015, 0.018, 0.060, 0.064, 0.090, 0.094, 0.138, 0.145, 0.505, 0.51, 0.73, 0.735, 0.74, 0.745, 0.76, 0.765, 0.895, 0.898);
     xs.sort((a, b) => a - b); qs.sort((a, b) => a - b);
     for (const samples of [xs, qs])
       for (let i = samples.length - 1; i > 0; i--) if (samples[i] === samples[i - 1]) samples.splice(i, 1);
     const stride = qs.length;
     const inRange = (x, ranges) => ranges.some(([a, b]) => x > a && x < b);
+    const inKrueger = (x, q) => kruegerZones.some(([a, b, q1]) => x > a && x < b && q > 0.015 && q < q1);
     for (let layer = 0; layer < 2; layer++) {
       const upper = layer === 0, verts = [], inds = [];
       for (const x of xs) for (const q of qs) verts.push(...point(side, x, q, upper, 0));
@@ -201,7 +213,7 @@ function addWings(K) {
         const z0=point(side,x,qs[j],upper,0)[2],z1=point(side,x,qs[j+1],upper,0)[2];
         const buriedShoulder=upper&&xs[i+1]<=3.65&&Math.max(z0,z1)>35&&Math.min(z0,z1)<36.65;
         const wheelBay=sectionLayers.get(plane)?.rig&&(xs[i+1]<=3.1||buriedShoulder)&&Math.max(z0,z1)>34.0&&Math.min(z0,z1)<37.8;
-        if (wheelBay || (x > 3.1 && x < 33.65 && q < 0.145) ||
+        if (wheelBay || (!upper && inKrueger(x, q)) ||
             trailing.some(range => inRange(x, [range]) && q > cutChord(range)) ||
             (upper && x > spoilerBreaks[0] && x < spoilerBreaks[spoilerBreaks.length - 1] &&
               q > 0.505 && q < 0.735)) continue;
@@ -280,12 +292,30 @@ function addWings(K) {
         const p = top(x, q); p[1] -= depth; return p;
       };
       const spoilerBottom = below(0.035), pocketFloor = below(0.08);
+      const kruegerRoof = (x, q) => {
+        const l = bottom(x, q), u = top(x, q);
+        l[1] = Math.min(u[1] - 0.012, l[1] + 0.055);
+        return l;
+      };
+      const kruegerBack = (x, q) => {
+        const l = bottom(x, q), u = top(x, q);
+        l[1] = Math.min(u[1] - 0.016, l[1] + 0.026);
+        return l;
+      };
       const fixed = builder();
-      fixed.rim(3.1, 33.65, 0, 0.145, top, bottom);
       for (const range of trailing) fixed.rim(...range, cutChord(range), 1, top, bottom);
       fixed.finish(inside);
       const lining = inside.clone(); lining.color.setHex(0x56636e);
       const edgeTrim = inside.clone(); edgeTrim.color.setHex(0x37434f);
+      for (const [za, zb, q1] of kruegerZones) {
+        const recess = builder();
+        recess.grid(za, zb, 0.015, q1, kruegerRoof, false);
+        recess.rim(za, zb, 0.015, q1, kruegerRoof, bottom);
+        recess.finish(lining);
+        // Bare-metal heated D-nose anti-ice strip ahead of the fixed upper skin.
+        patch(side, za, zb, 0, 0.045, doubleMetal, true, 0.0015, Math.ceil((zb - za) / 0.5), 5, false);
+        patch(side, za, zb, 0, 0.015, doubleMetal, false, 0.0015, Math.ceil((zb - za) / 0.5), 2, false);
+      }
       for(let j=0;j<6;j++){
         const bed=builder(),a=spoilerBreaks[j],b=spoilerBreaks[j+1];
         bed.grid(a,b,.505,.735,pocketFloor,true);
@@ -325,19 +355,49 @@ function addWings(K) {
           rod(p, r, 0.026, doubleMetal);
         }
       }
-      // Each nose panel has its own swept hinge and a pair of fixed guides.
-      slats.forEach(([a, b], i) => {
-        for (const x of [a + (b - a) * 0.25, a + (b - a) * 0.75]) {
-          const u = top(x, 0.145), l = bottom(x, 0.145);
-          const p = [u[0], (u[1] + l[1]) / 2, u[2]];
-          rod(p, [p[0], p[1], p[2] + 0.75], 0.035, doubleMetal);
-        }
-        hingeFittings(a, b, 0.145, 0.055);
-        const [center, axis] = hinge(a, b, 0.138);
+      // Lower-lip Krueger flap hinge: rigid flat inboard, slotted variable-camber outboard.
+      function lowerHinge(a, b, q) {
+        const p = bottom(a, q), r = bottom(b, q), dx = b - a;
+        const axis = [1, side * (r[1] - p[1]) / dx, side * (r[2] - p[2]) / dx];
+        const length = Math.hypot(...axis);
+        return [[(p[0] + r[0]) / 2, (p[1] + r[1]) / 2, (p[2] + r[2]) / 2],
+          axis.map(n => n / length)];
+      }
+      slats.forEach(([a, b, q1], i) => {
+        const qEnd = q1 - 0.004;
+        const [center, axis] = lowerHinge(a, b, 0.018);
+        const slotted = a > 12.5;
+        const deployPose = t => {
+          const drop = smooth(t / 0.15), slot = slotted ? smooth((t - 0.38) / 0.62) : 0;
+          return [(slotted ? 2.02 : 1.92) * t, [0, -0.025 * drop - 0.045 * slot, -0.11 * slot]];
+        };
         moving(`slat-${side}-${i}`, (group, state) => {
-          const t = progress(state.flaps);
-          K.pivot(group, center, axis, -0.10 * t, [0, -0.12 * t, -0.55 * t]);
-        }, () => volume(a, b, 0, 0.138, bottom, doubleMetal));
+          const [ang, off] = deployPose(progress(state.flaps));
+          K.pivot(group, center, axis, ang, off);
+        }, () => {
+          const part = builder();
+          part.grid(a, b, 0.018, qEnd, kruegerBack, true);
+          part.grid(a, b, 0.018, qEnd, bottom, false);
+          part.rim(a, b, 0.018, qEnd, kruegerBack, bottom);
+          part.finish(doubleControl);
+        });
+        if (animated) {
+          const qMid = 0.018 + (qEnd - 0.018) * 0.62;
+          for (const f of [0.24, 0.76]) {
+            const x = a + (b - a) * f;
+            const base = kruegerRoof(x, qMid * 0.88), lug = kruegerBack(x, qMid);
+            const pose = new THREE.Group(), origin = new THREE.Vector3(...base), Z = new THREE.Vector3(0, 0, 1);
+            moving(`kruegerLink-${side}-${i}-${f < 0.5 ? 0 : 1}`, (node, state) => {
+              const t = progress(state.flaps);
+              node.visible = t > 0.02;
+              const [ang, off] = deployPose(t);
+              K.pivot(pose, center, axis, ang, off);
+              const dir = new THREE.Vector3(...lug).applyQuaternion(pose.quaternion).add(pose.position).sub(origin);
+              node.position.copy(origin); node.scale.z = Math.max(0.01, dir.length());
+              node.quaternion.setFromUnitVectors(Z, dir.normalize());
+            }, () => { rod([0, 0, 0], [0, 0, 0.55], 0.022, edgeTrim); rod([0, 0, 0.55], [0, 0, 1], 0.015, doubleMetal); });
+          }
+        }
       });
       const wicks = [14.2, 16.8, 19.4, 21.8, 24.0, 26.0, 27.8, 29.4, 30.8, 32.0];
       function addWicks(a, b) {
@@ -398,7 +458,8 @@ function addWings(K) {
         hingeFittings(a, b, 0.76, 0.06);
         const [center, axis] = hinge(a, b, 0.765);
         moving(`aileron-${side}-${i}`, (group, state) => {
-          const t = Math.max(-1, Math.min(1, state.aileron || 0));
+          const lock = i === 1 && (state.airborne || 0) > 0.5 && progress(state.flaps) < 0.05 ? 0.12 : 1;
+          const t = Math.max(-1, Math.min(1, state.aileron || 0)) * lock;
           const droop = (i === 1 ? .12 : .07) * progress(state.flaps);
           K.pivot(group, center, axis, droop + side * 0.30 * t);
         }, () => { volume(a, b, 0.765, 1, bottom, doubleControl); addWicks(a, b); });

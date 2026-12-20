@@ -42,6 +42,9 @@ function assertRows(ps,side,counts,gaps){
 }
 assertRows(all,-1,[10,17],[10,25]); // Port stairwell windows are separated from the cabin row.
 assertRows(all,1,[10,16],[10]); // Starboard only breaks at the exit.
-for(const side of [-1,1])assertRows(cargo,side,[10,3],[10]);
+for(const side of [-1,1])assertRows(cargo,side,[3,0],[]); // 747-8F: 3 supernumerary windows per side.
+const cargoDoorPanes=cargo.filter(p=>p.center.y<7);
+assert.equal(cargoDoorPanes.length,1,'747-8F has Door 1L only on main deck');
+assert(cargoDoorPanes[0].center.x<0&&Math.abs(cargoDoorPanes[0].center.z-9.5-.208)<.001,'Door 1L station');
 for(const [x,y] of belly)assert(Math.abs(x)<1e-6&&y>=1.75&&y<2.28);
-console.log('PASS: 10 main-door lights on window line; six windshield panels share one header; 747-8I upper-deck counts and gaps (27 port / 26 starboard); freighter unchanged; keel centered.');
+console.log('PASS: 10 main-door lights on 747-8I; Door 1L + 3 upper supernumerary windows on 747-8F; six windshield panels share one header; 747-8I upper-deck counts and gaps (27 port / 26 starboard); keel centered.');

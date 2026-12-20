@@ -23,7 +23,7 @@ function sunriseBody(h,{cx:c,center,text}){
  }c.restore();
  // Orange saddle, curved silver band ahead of the stabiliser and pale tip.
  c.beginPath();c.moveTo(54,7.1);c.bezierCurveTo(61,7.8,62,9.6,65,10);c.lineTo(72,9.4);c.quadraticCurveTo(66,9.8,62,7.94);c.closePath();c.fillStyle='#fa8619';c.fill();
- c.beginPath();c.moveTo(64.7,9.8);c.bezierCurveTo(61.3,8.7,60.76,5.8,63.4,3.8);c.lineTo(65.7,3.8);c.bezierCurveTo(62.1,6.5,63.8,8.8,67.4,9.6);c.fillStyle='#cbd0d8';c.fill();
+ c.beginPath();c.moveTo(64.7,9.8);c.bezierCurveTo(61.4,8.6,61.1,5.9,62.3,3.1);c.lineTo(65.9,3.1);c.bezierCurveTo(63.4,6.1,64.4,8.7,68.0,9.6);c.closePath();c.fillStyle='#cbd0d8';c.fill();
  c.beginPath();c.moveTo(69,9.8);c.quadraticCurveTo(73,8.25,73.64,5.4);c.lineTo(77,5.4);c.lineTo(77,10);c.fillStyle='#eeeef1';c.fill();
  center(14.36,5.08,()=>boeingMark(c,7.45,1.18));text('747-8',5.9,5.05,.97,.19,'white','italic bold 120px Arial');
  text('I N T E R C O N T I N E N T A L',52.1,5.16,8.65,.32,'white','bold 120px Arial');text('N6067E',58.68,5.21,2.16,.32,'white');

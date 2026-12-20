@@ -243,19 +243,22 @@ function addEngines(K) {
     }
     linerLines.mesh(exhaust);
 
-    // N6067E photos 584168 / 628246: fit the visible pitch and radiused
-    // scallops. The dorsal sector is relieved for the fixed strut.
+    // N6067E photos 584168 / 628246: six full rounded chevrons per side,
+    // relieved at 12 o'clock for the pylon and 6 o'clock for the flat C-duct latch beam.
     const fanEdge = (u,v,inside) => {
-      const a = TAU*v, t = wave(a,18);
-      const relief = Math.max(0, Math.min(1,(Math.sin(a)-0.91)/0.06));
-      const dz = u*((0.46+0.32*t)*(1-relief)+0.12*relief);
+      const a = TAU*v, t = wave(a,16);
+      const dorsal = Math.max(0, Math.min(1,(Math.sin(a)-0.89)/0.055));
+      const ventral = Math.max(0, Math.min(1,(-Math.sin(a)-0.90)/0.045));
+      const relief = Math.max(dorsal, ventral);
+      const dz = u*((0.46+0.32*t)*(1-relief)+0.12*dorsal+0.74*ventral);
       return pt(1.605-0.12*dz-0.035*u*t*(1-relief)-inside*(0.085-0.073*u),a,4.50+dz);
     };
-    const chevrons = builder(sleeve), lining = builder(sleeve);
+    const chevrons = builder(sleeve), lining = builder(sleeve), latchSeam = builder(sleeve);
     chevrons.patch(6,432,(u,v)=>fanEdge(u,v,0));
     chevrons.patch(1,432,(u,v)=>fanEdge(1,v,u));
     lining.patch(5,432,(u,v)=>fanEdge(u,v,1));
-    chevrons.mesh(paint); lining.mesh(exhaustDark);
+    latchSeam.patch(12,1,(u,v)=>pt(bodyRadius(2.35+2.15*u)*(1-0.002)+0.004, -Math.PI/2+(v-0.5)*0.008, 2.35+2.88*u));
+    chevrons.mesh(paint); lining.mesh(exhaustDark); latchSeam.mesh(seamMat);
     ring(exhaustDark, 3.54, 4.50, z => 1.405+0.115*(z-3.54)/0.96, 8, 96, sleeve);
 
     if (animated) {

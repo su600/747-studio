@@ -1,11 +1,11 @@
 // Run from studio with `node check-motion.cjs`.
 const fs=require('node:fs'),assert=require('node:assert/strict');
-const code=['geometry','underside','keel','mechanics','covers','body','wings','gear','engines'].map(n=>fs.readFileSync(__dirname+'/'+n+'.js','utf8')).join('\n');
+const code=['geometry','underside','keel','mechanics','covers','body','tail','wings','gear','engines'].map(n=>fs.readFileSync(__dirname+'/'+n+'.js','utf8')).join('\n');
 new Function('THREE','assert',code+`
 const root=group('test'),rig=createRig(root),layers={rig,open:group('Open wells',root),closed:group('Closed doors',root)},make=(name,fn)=>{let plane=group(name,root);sectionLayers.set(plane,layers);fn({plane,gear:plane,...rig,surfaceDoors:true,paint,metal,navy});batch(plane)};
-make('Gear',addGear);make('Fuselage',({plane})=>addBody(plane,{1:paint,'-1':paint},rig));make('Wing',addWings);make('Engine',addEngines);rig.finish();
+make('Gear',addGear);make('Fuselage',({plane})=>addBody(plane,{1:paint,'-1':paint},rig));make('Empennage',({plane})=>addTail(plane,{1:paint,'-1':paint},rig));make('Wing',addWings);make('Engine',addEngines);rig.finish();
 const groups=rig.channels.map(c=>c.node),match=re=>groups.filter(o=>re.test(o.name));
-for(const [re,count] of [[/-fan$/,4],[/-sleeve$/,4],[/Truck$/,4],[/^Wiper/,2],[/^doors /,10],[/^upper /,2],[/^cargo /,3],[/^Cover /,16],[/^spoiler-/,12],[/^flap-.*-aft$/,4],[/^flap-.*-main$/,8]])assert.equal(match(re).length,count,re.source);
+for(const [re,count] of [[/-fan$/,4],[/-sleeve$/,4],[/Truck$/,4],[/^Wiper/,2],[/^doors /,10],[/^upper /,2],[/^cargo /,3],[/^Cover /,16],[/^spoiler-/,12],[/^flap-.*-aft$/,2],[/^flap-.*-main$/,4],[/^rudder-/,2],[/^elevator-/,4]])assert.equal(match(re).length,count,re.source);
 // Measure the actual swept blade vertices rather than the intake OD.
 for(const fan of match(/-fan$/)){
  const x=Number(fan.name.slice(5,-4)),y=Math.abs(x)>16?3.67:2.65;
@@ -15,7 +15,7 @@ for(const fan of match(/-fan$/)){
  });
  assert(Math.abs(2*radius-104.7*0.0254)<0.00001,fan.name+' diameter '+2*radius);
 }
-function pose(t){rig.pose({gear:t,flaps:t,spoilers:t,reverse:t,fan:t*1.8,wiper:t,doors:Array(5).fill(t),upper:t,cargo:t});root.updateMatrixWorld(true);
+function pose(t){rig.pose({gear:t,flaps:t,spoilers:t,reverse:t,fan:t*1.8,wiper:t,doors:Array(5).fill(t),upper:t,cargo:t,aileron:2*t-1,elevator:2*t-1,rudder:2*t-1});root.updateMatrixWorld(true);
  for(const o of groups){assert(o.matrix.elements.every(Number.isFinite));assert(o.children.length)}
  for(const w of match(/^Wiper/))for(const o of w.children)assert(o.geometry.attributes.position.array.every(Number.isFinite));
  return groups.map(o=>o.matrix.toArray().map(x=>Math.round(x*1e7)));}

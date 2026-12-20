@@ -7,7 +7,7 @@ function controls(){
  // the opposite interpretation enables trails while the wheels are still down.
  const speed={gear:5.8,reverse:2.4,flaps:4.8,spoilers:1.45,cargo:4,upper:3,doors:3.3,thrust:2.6};
  const empty=()=>({gear:0,flaps:0,spoilers:0,reverse:0,cargo:0,upper:0,doors:[0,0,0,0,0],thrust:0,wiper:0});
- const targetState=empty(),progress=empty(),s={...empty(),fan:0},widgets={};
+ const targetState=empty(),progress=empty(),s={...empty(),fan:0,airborne:0,aileron:0,elevator:0,rudder:0},widgets={};
  let locationId=0,paused=false,wipeTime=0,lastGear=0,elapsed=0,demoIndex=-1,chosen=0,exporting=false;
  function menu(id){
   if(id){$('#brandOptions').hidden=true;$('#brandToggle').setAttribute('aria-expanded','false')}
@@ -30,8 +30,9 @@ function controls(){
  function user(){stopDemo();pause(false)}
  function focus(k){
   const i={gear:25,spoilers:32,flaps:26,reverse:27,thrust:5,wiper:12,upper:29,cargo:30,doors:28}[k];
-  if(k==='doors')presets[28][5]=ports[chosen?chosen-1:0];
-  if(k==='cargo')presets[30]=activePaint===4?['主货门',-106,6,-3,6.5,50.9,11]:['货舱',108,-5,2.77,4,13.3,9.2];
+  if(k==='doors')presets[28][5]=activePaint===4?ports[0]:ports[chosen?chosen-1:0];
+  if(k==='upper')presets[29]=activePaint===4?['上层门',104,18,2,8.4,8.0,6.2]:['上层门',-96,23,-2,8.5,15.35,6.2];
+  if(k==='cargo')presets[30]=activePaint===4?['机鼻与侧货门',-136,8,-1.5,6.3,5.2,17.5]:['货舱',108,-5,2.77,4,13.3,9.2];
   select(i,720);if(innerWidth<640&&demoIndex<0)menu('');
  }
  function current(k){return k==='doors'?(chosen?targetState.doors[chosen-1]:Math.min(...targetState.doors)):targetState[k]}
@@ -64,7 +65,6 @@ function controls(){
  const demo=[['thrust',.68,4],['reverse',1,3.6],['flaps',1,5.3],['spoilers',1,3.4],['gear',1,6.7],['gear',0,6.6],['doors',1,4],['upper',1,3.8],['cargo',1,5],['wiper',1,4.8]];
  function next(){
   if(++demoIndex>=demo.length){reset();select(0,500);return}
-  if(activePaint===4&&demo[demoIndex][0]==='doors')demoIndex++;
   let [key,value,duration]=demo[demoIndex];elapsed=duration;
   if(demoIndex===2){targetState.reverse=0;targetState.thrust=.22}
   if(demoIndex===4)targetState.spoilers=targetState.flaps=0;
@@ -79,6 +79,14 @@ function controls(){
   for(const k of Object.keys(speed)){
    if(k==='doors'){for(let i=0;i<5;i++){const v=follow(progress.doors[i],targetState.doors[i],speed.doors);geometry||=v!==progress.doors[i];progress.doors[i]=v;s.doors[i]=smooth(v)}continue}
    const v=follow(progress[k],targetState[k],speed[k]);if(k!=='thrust')geometry||=progress[k]!==v;progress[k]=v;s[k]=k==='gear'?v:smooth(v);
+  }
+  const air=follow(s.airborne,locationId>1?1:0,.65);if(air!==s.airborne){s.airborne=air;geometry=true}
+  const att=attitude.state(),basePitch=locationId>1?2:0,signed=x=>Math.max(-1,Math.min(1,x));
+  const wantAil=signed((att.targetBank-att.bank)*.14+att.bank*.028);
+  const wantElev=signed((att.targetPitch-att.pitch)*.16+(att.pitch-basePitch)*.045);
+  const wantRud=signed((att.targetBank-att.bank)*.08+att.bank*.022);
+  for(const [k,want] of [['aileron',wantAil],['elevator',wantElev],['rudder',wantRud]]){
+   const v=follow(s[k],want,.28);if(v!==s[k]){s[k]=v;geometry=true}
   }
   if(s.thrust){s.fan=(s.fan+dt*6.9*s.thrust)%tau;changed=true}
   if(targetState.wiper||wipeTime){const old=wipeTime;wipeTime+=dt/1.65;if(wipeTime>=1)wipeTime=targetState.wiper?wipeTime%1:0;s.wiper=.5-.5*Math.cos(tau*wipeTime);changed||=old!==wipeTime}

@@ -335,6 +335,7 @@ function addGear(K) {
     // two world-coordinate pivot transforms, without recentering the meshes.
     const legPose = animated ? new T.Group() : null;
     const axlePin = [x, .94, z];
+    const unld = state => (state.airborne || 0) * (1 - phase(state.gear, 0, .22));
     function mainPose(state, t) {
       K.pivot(legPose, pivot, axis, angle * t, [0, lift * t, aft * t + (wing ? 0 : bodyClearance(state))]);
       legPose.updateMatrix();
@@ -342,16 +343,17 @@ function addGear(K) {
     target = part(name + 'Truck', (group, state) => {
       // applyMatrix4 decomposes the pose; reset any round-off in its scale.
       group.scale.set(1, 1, 1);
-      const t = progress(state);
-      // Lead with the wing truck tilt before the trunnion turns inboard.
-      // Level the body truck in step with the leg as it swings forward.
-      const pitch = wing ? -.48 * phase(state.gear, .08, .38)
-                         : -angle * t;
-      K.pivot(group, axlePin, [1, 0, 0], pitch);
+      const t = progress(state), u = unld(state);
+      // Unloaded 747 bogies extend on the oleo and hang nose-high in flight
+      // so rear tyres touch down first; retracting levels into bay pitch.
+      const pitch = (wing ? -.48 * phase(state.gear, .08, .38) : -angle * t) + (wing ? .78 : .70) * u;
+      K.pivot(group, axlePin, [1, 0, 0], pitch, [0, -.16 * u, 0]);
       mainPose(state, t);
       group.applyMatrix4(legPose.matrix);
       group.visible = state.gear < 1;
     });
+    // Chrome inner piston overlap keeps the oleo continuous when extended in flight.
+    rod(v(x, 0.94, z), v(x, 1.18, z - 0.014), 0.123, metal, 24);
     // Forged truck beam lies entirely between the paired tyres.
     box(x, 0.765, z, 0.205, 0.22, 1.64, darkSteel);
     box(x, 0.885, z, 0.16, 0.07, 0.88, metal);

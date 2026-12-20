@@ -67,7 +67,7 @@ function craneCentury(h,{cx,rect,text,poly,img}){
   rect(45.9,4.65,.14,2.48,tint);
   text('2026',41.47,5.89,7.46,2.86,tint,'900 120px Arial');
  }
- stencil(cx,'lh',snow,12.65,5.24,4.42,.72,h);img('bird',6.06,7.25,.85,.85);
+ stencil(cx,'lh',snow,12.45,5.24,3.45,.66,h);img('bird',6.06,7.25,.85,.85);
  text('Boeing 747-8',11.42,4.69,1.72,.155,snow);text('Niedersachsen',11.48,4.46,1.84,.159,snow);
  for(const z of ports.slice(0,2))rect(z+.62,5.82,.24,.31,'#f1b118');
  // Same physical order on both sides; all characters remain upright.
@@ -106,5 +106,5 @@ function sfCargo(h,tools){
  sfRoundel(tools,logo,6.49,1.49,false);
  text('AIRLINES',label,7.21,8.05,.99,'#16191e','900 120px Arial');
  Array.from('顺丰航空').forEach((ch,j)=>text(ch,label-h*(j-1.5)*2.19,5.83,1.32,.96,'#181b21','bold 120px "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif'));
- text('BOEING 747-8F',9.42,5.18,2.32,.18,sfInk,'italic bold 120px Arial');
+ text('BOEING 747-8F',6.35,5.18,2.24,.18,sfInk,'italic bold 120px Arial');
 }

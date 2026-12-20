@@ -310,7 +310,7 @@ async function init(){
 }
 function assemble(freighter){
  for(const {glow} of positionLamps)glow.material.dispose();positionLamps.length=0;
- for(const [name,make] of [['Gear',addGear],['Fuselage',g=>addBody(g,shell,motion.rig,freighter)],['Empennage',g=>addTail(g,fin)],['Wing',addWings],['GEnx-2B',addEngines]]){
+ for(const [name,make] of [['Gear',addGear],['Fuselage',g=>addBody(g,shell,motion.rig,freighter)],['Empennage',g=>addTail(g,fin,motion.rig)],['Wing',addWings],['GEnx-2B',addEngines]]){
    const plane=group(name,aircraft);sectionLayers.set(plane,stance);if(name==='Fuselage'||name==='Empennage')make(plane);else make({...motion.rig,freighter,plane,gear:plane,paint:name==='GEnx-2B'?cowling:paint,metal,navy,positionLamp});batch(plane);
    if(name==='Fuselage'||name==='Wing')shadeUnderside(plane,shell);
  }

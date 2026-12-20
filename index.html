@@ -4177,12 +4177,19 @@ function makeDoor(parent,half,h,z,y,w,H,rig,key,number){
    if(L>r){dz-=Math.sign(dz)*px*(1-r/L);dy-=Math.sign(dy)*py*(1-r/L)}
    return skin(z+dz,y+dy,h,dep)};
  // Capture the build's section: later variant rebuilds must not move this pivot.
- const doorPivot=skin(z,y+(cargo?height/2:0),h);
+ const topHinged=cargo||upper;
+ const doorPivot=skin(z,y+(topHinged?height/2:0),h);
  const door=rig.moving(`${key} ${h<0?'L':'R'}${number}`, (node,s)=>{
    const t=key==='doors'?s.doors[number-1]:s[key];
    if(cargo){pivot(node,doorPivot,[0,0,1],h*1.94*t,[h*.055*t,0,0]);return}
+   if(upper){
+     // D6-58326-3 §2.7.4 & N6067E photo 628238: canopy-style upper exit swings upward ~80°.
+     const lift=smooth((t-.08)/.92),unlatch=smooth(t/.22);
+     pivot(node,doorPivot,[0,0,1],h*1.40*lift,[h*.045*unlatch,.028*lift,0]);
+     return;
+   }
    const swing=smooth((t-.13)/.87),push=smooth(t/.36);
-   pivot(node,doorPivot,[0,1,0],h*.115*swing,[h*((upper?.78:.49)*push+(number===5?.34:0)*swing),.074*push,-(width+.21)*swing]);
+   pivot(node,doorPivot,[0,1,0],h*.115*swing,[h*(.49*push+(number===5?.34:0)*swing),.074*push,-(width+.21)*swing]);
  });
  const depth=upper?.62:cargo?.84:.96;
  sheet(door,face,16,32,(u,v)=>uv(lip(u,v,.002)),h<0);
@@ -4207,7 +4214,17 @@ function makeDoor(parent,half,h,z,y,w,H,rig,key,number){
  for(const dy of [-.63,0,.63]){
   const p=lip(.87,.5-dy*.55,-.107);panel(door,metal,p,[.056,.061,.145]);
  }
- if(!cargo){
+ if(upper){
+  for(const sideU of [.09,.91]){
+   const start=skin(z+(sideU-.5)*width*.92,y+height*.26,h,-.065),end=lip(sideU,.30,-.055);
+   const strut=rig.moving(`Hinge ${h}-${key}-${number}-${sideU<.5?'fwd':'aft'}`,(node,s)=>{
+    node.visible=s.upper>.035;
+    const endP=V(...end).applyQuaternion(door.quaternion).add(door.position),v=endP.clone().sub(V(...start));
+    node.position.copy(V(...start)).lerp(endP,.5);node.scale.z=Math.max(.01,v.length());node.quaternion.setFromUnitVectors(V(0,0,1),v.normalize());
+   });
+   panel(strut,metal,[0,0,0],[.032,.032,1]);
+  }
+ }else if(!cargo){
   const start=skin(z-width*.5,y,h,-.05),end=lip(.59,.5,-.067);
   const hinge=rig.moving(`Hinge ${h}-${key}-${number}`,(node,s)=>{
     const t=upper?s.upper:s.doors[number-1];node.visible=t>.035;
@@ -4442,9 +4459,30 @@ const upperExit=15.37, blankPanel=paint.clone(), blankSeal=nickel.clone();
 const radomeStation=1.018;
 function addBody(parent,lacquer,rig=null,freighter=false){
  bodyFreighter=!!freighter;
+ const noseVisor=freighter&&rig?rig.moving('cargo Nose',(node,s)=>{
+  pivot(node,[0,8.10,4.00],[1,0,0],1.16*smooth(s.cargo));
+ }):null;
  const rim=seq(208,t=>V(...section(radomeStation,t*tau,.0025))).slice(0,-1);
  const joint=new T.CatmullRomCurve3(rim,true,'centripetal');
- mesh(parent,new T.TubeGeometry(joint,208,.005,8,true),material(0x7a8390,.25,.43));
+ mesh(noseVisor||parent,new T.TubeGeometry(joint,208,.005,8,true),material(0x7a8390,.25,.43));
+ if(noseVisor){
+  // Sealed avionics bulkhead below cargo floor (y<4.92) & recessed main-deck hold above (D6-58326-3 §2.7.8).
+  const cutAt=a=>4.02+.34*Math.sin(a*.88)+.16*smooth(a/PI);
+  for(const s of [-1,1]){
+   const bulkZ=a=>{const [,y]=section(4.2,a);return cutAt(a)+(y>4.92?.85:.05)};
+   sheet(parent,cabinShade,1,36,(u,v)=>{const a=PI*v,z=bulkZ(a),[x,y]=section(z,a,-.035);return [s*x*u,y,z]},s>0);
+   sheet(parent,lining,6,36,(u,v)=>{const a=PI*v,z=mix(cutAt(a)+.01,bulkZ(a),u),[x,y]=section(z,a,-.03);return [s*x,y,z]},s>0);
+   sheet(noseVisor,jamb,1,28,(u,v)=>{const a=PI*v,z=cutAt(a)-.03,[x,y]=section(z,a,-.03);return [s*x*(.86+.14*u),y,z]},s<0);
+   const base=[s*1.82,5.42,4.35],lug=[s*1.76,5.88,3.82];
+   const jack=rig.moving(`Hinge ${s}-nose-visor`,(node,st)=>{
+    node.visible=st.cargo>.02;
+    const endP=V(...lug).applyQuaternion(noseVisor.quaternion).add(noseVisor.position),d=endP.clone().sub(V(...base));
+    node.position.copy(V(...base)).lerp(endP,.5);node.scale.z=Math.max(.01,d.length());node.quaternion.setFromUnitVectors(V(0,0,1),d.normalize());
+   });
+   panel(jack,metal,[0,0,0],[.055,.055,1]);
+  }
+  panel(parent,metal,[0,4.94,4.82],[3.52,.08,1.02]);
+ }
  for(const h of [-1,1]){
   // Close spacing near the radome. Project the livery orthogonally, not by polar angle.
   const shellHalf=sheet(parent,lacquer[h],420,160,(u,v)=>{
@@ -4506,9 +4544,10 @@ function addBody(parent,lacquer,rig=null,freighter=false){
     if(ports.some(p=>Math.abs(z-p)<mainDeck.width/2+.23))continue;
     windowAt(z,mainDeck.row,.281,.376,blanks.includes(i)?'plug':'cabin');
   }
-  // 747-8I: 10 windows ahead of the exit on either side. The port stairwell
-  // has two isolated aft windows; the starboard row has 16 continuous windows.
-  const upperRows=freighter?[[9.856,10],[16.395,3]]:
+  // 747-8I: 10 windows ahead of the exit on either side; port stairwell has
+  // two isolated aft windows, starboard has 16 continuous windows.
+  // 747-8F (D6-58326-3 §2.2.1): 3 supernumerary windows per side, no forward cabin row.
+  const upperRows=freighter?[[11.15,3]]:
     h<0?[[9.856,10],[16.395,15],[25.539,2]]:[[9.856,10],[16.395,16]];
   for(const [start,count] of upperRows){
     for(let i=0;i<count;i++)windowAt(start+i*.508,upperDeck.row,.267,.329);
@@ -4540,8 +4579,12 @@ function addBody(parent,lacquer,rig=null,freighter=false){
     if(!upper)path(red,.009,z-.122,z+.122,row+.372,.016);
     parent=fixed;
   }
+  // D6-58326-3 §2.7.1 Note (1): 1 passenger door (left side only) on 747-8F;
+  // 10 passenger doors (5 each side) on 747-8I; starboard 8.0 m crew exit on 747-8F.
   if(!freighter)ports.forEach((z,i)=>door(z,mainDeck,i+1));
-  door(upperExit,upperDeck,1);
+  else if(h===-1)door(ports[0],mainDeck,1);
+  if(!freighter)door(upperExit,upperDeck,1);
+  else if(h===1)door(8.0,{sill:7.82,width:.82,opening:.72,height:1.42,row:8.54},1);
   // Illustrative 134 x 120 inch main-deck cargo leaf, port side only.
   if(freighter&&h===-1){
     const z=50.9,w=3.40,H=3.05,y=5.005+H/2;
@@ -4562,16 +4605,25 @@ function addBody(parent,lacquer,rig=null,freighter=false){
   }
   addWindshield(parent,h,rig);
   if(freighter){
-    // Closed nose-loader perimeter only: runs over the nose and under the keel,
-    // clear of the separate radome seam. It is not an animated opening.
-    line(parent,seam,.014,seq(100,t=>{
-      const a=PI*t,z=3.65+2.9*smooth(t/.5)-.2*smooth((t-.5)/.5);
-      const [x,y]=section(z,a,.015);return [h*x,y,z];
+    // Nose cargo visor cut ahead of the windshield & nose well (D6-58326-3 §2.7.8).
+    const noseCutZ=a=>4.02+.34*Math.sin(a*.88)+.16*smooth(a/PI);
+    if(noseVisor){
+      const g=shellHalf.geometry,pos=g.attributes.position,ix=g.index.array,visor=[],aft=[];
+      for(let k=0;k<ix.length;k+=3){
+        const a=ix[k],b=ix[k+1],c=ix[k+2],zc=(pos.getZ(a)+pos.getZ(b)+pos.getZ(c))/3;
+        const ang=PI*((a%161+b%161+c%161)/3)/160;
+        (zc<noseCutZ(ang)?visor:aft).push(a,b,c);
+      }
+      g.setIndex(aft);copiedFaces(noseVisor,g,visor,lacquer[h],0);
+    }
+    line(noseVisor||parent,seam,.013,seq(96,t=>{
+      const a=PI*t,z=noseCutZ(a),[x,y]=section(z,a,.013);return [h*x,y,z];
     }),7);
   }
   // Pitot probes, static ports and skin joints.
   for(const [z,y] of [[3.53,5.02],[4.18,5.14],[5.54,4.55]]){
-   const p=skin(z,y,h,.02);oval(parent,nickel,p,[.035,.089,.18]);line(parent,metal,.026,[p,[p[0]+h*.18,y,z-.06],[p[0]+h*.22,y,z-.39]],9)}
+   const host=noseVisor&&z<4.05?noseVisor:parent;
+   const p=skin(z,y,h,.02);oval(host,nickel,p,[.035,.089,.18]);line(host,metal,.026,[p,[p[0]+h*.18,y,z-.06],[p[0]+h*.22,y,z-.39]],9)}
   for(const z of [7.35,12.62,18.4,23.52,28.2,33.92,40,45.31,51.9,56.66,62.4,65.33,71.8]){
     // Do not draw the fuselage joint through the freighter cargo leaf.
     if(freighter&&h===-1&&z===51.9)continue;
@@ -4650,29 +4702,95 @@ const gearLabels={},cowling=paint.clone();
 const materialJoint=material(0x8d9ba7,.34,.46,{transparent:true,opacity:.38,depthWrite:false});
 
 </script><script>
-function addTail(g,finPaint){
+function addTail(g,finPaint,rig=null){
  const profile=loft([[8.67,57.4,72.5,.86],[9.05,59.18,72.66,.798],[9.42,60.58,72.77,.752],[10.05,61.85,72.99,.70],[11.1,63.18,73.36,.625],[16.7,69.75,75.47,.364],[19.04,72.55,76.24,.234],[19.24,72.93,76.25,.174]]);
+ const finPt=(h,y,v,extra=0)=>{let a=profile(y,1),b=profile(y,2),z=mix(a,b,v);
+   const x=profile(y,3)*(.015+1.7*Math.sqrt(v)*(1-v)*(.97-v*.29)+.32*Math.sin(PI*v)**.72);
+   return [h*(x+extra),y,z,(z-56.8)/20,(y-8.6)/11]};
+ function trimGrid(meshObj,uCount,vCount,omit){
+   const g0=meshObj.geometry,ix=g0.index.array,keep=[];
+   for(let k=0;k<ix.length;k+=3){
+     const a=ix[k],b=ix[k+1],c=ix[k+2];
+     const u=(Math.floor(a/(vCount+1))+Math.floor(b/(vCount+1))+Math.floor(c/(vCount+1)))/(3*uCount);
+     const v=(a%(vCount+1)+b%(vCount+1)+c%(vCount+1))/(3*vCount);
+     if(!omit(u,v))keep.push(a,b,c);
+   }
+   g0.setIndex(keep);
+ }
+ // Dual upper & lower rudders (747-8 split rudder system) when rigged.
+ const rudders=rig?[[9.66,14.05,0],[14.11,18.52,1]].map(([ya,yb,idx])=>{
+   const z0=mix(profile(ya,1),profile(ya,2),.652),z1=mix(profile(yb,1),profile(yb,2),.652);
+   const origin=[0,(ya+yb)/2,(z0+z1)/2],axis=V(0,yb-ya,z1-z0).normalize().toArray();
+   const node=rig.moving(`rudder-${idx?'upper':'lower'}`,(o,s)=>{
+     pivot(o,origin,axis,-(idx?.30:.38)*Math.max(-1,Math.min(1,s.rudder||0)));
+   });
+   for(const h of [-1,1])sheet(node,finPaint[h],28,22,(u,v)=>finPt(h,mix(ya,yb,u),mix(.655,1,v)),h<0);
+   sheet(node,seam,28,2,(u,v)=>{const p=finPt(v<.5?-1:1,mix(ya,yb,u),.655);p[0]*=Math.abs(2*v-1);return p});
+   for(const [yEnd,rev] of [[ya,false],[yb,true]])
+     sheet(node,seam,2,18,(u,v)=>{const p=finPt(u<.5?-1:1,yEnd,mix(.655,1,v));p[0]*=Math.abs(2*u-1);return p},rev);
+   return {ya,yb,node};
+ }):null;
  for(const h of [-1,1]){
-   function fin(y,v,extra=0){let a=profile(y,1),b=profile(y,2),z=mix(a,b,v);
-     const x=profile(y,3)*(.015+1.7*Math.sqrt(v)*(1-v)*(.97-v*.29)+.32*Math.sin(PI*v)**.72);
-     return [h*(x+extra),y,z,(z-56.8)/20,(y-8.6)/11]}
-   sheet(g,finPaint[h],80,66,(u,v)=>fin(8.67+u*10.57,.5-.5*Math.cos(PI*v)),h<0);
+   const fin=(y,v,extra=0)=>finPt(h,y,v,extra);
+   const finSkin=sheet(g,finPaint[h],80,66,(u,v)=>fin(8.67+u*10.57,.5-.5*Math.cos(PI*v)),h<0);
+   if(rig){
+     trimGrid(finSkin,80,66,(u,v)=>{
+       const y=8.67+u*10.57,vc=.5-.5*Math.cos(PI*v);
+       return y>9.66&&y<18.52&&vc>.650;
+     });
+     sheet(g,seam,44,2,(u,v)=>{const p=fin(mix(9.66,18.52,u),.650);p[0]*=v;return p},h>0);
+   }
    sheet(g,navyCap,2,48,(u,v)=>{const p=fin(19.24,v);p[0]*=u;return p});
-   for(let i=0;i<2;i++)line(g,seam,.014,seq(55,t=>fin(9.68+t*8.83,.647+i*.139,.004)));
-   for(const y of [9.66,12.13,15.06,18.52])line(g,seam,.012,seq(32,t=>fin(y,.647+.352*t,.006)));
-   for(const y of [11.96,14.85,17.74,18.25]){let [x,,z]=fin(y,.998);line(g,dark,.009,[[x,y,z],[x,y,z+.18]])}
+   for(let i=0;i<2;i++)line(rig&&i?rudders[0].node:g,seam,.014,seq(55,t=>fin(9.68+t*(rig&&i?4.30:8.83),.647+i*.139,.004)));
+   if(rig)line(rudders[1].node,seam,.014,seq(28,t=>fin(14.13+t*4.36,.786,.004)));
+   for(const y of [9.66,12.13,15.06,18.52]){
+     const host=rig?(y<14.08?rudders[0].node:rudders[1].node):g;
+     line(host,seam,.012,seq(32,t=>fin(y,.655+.344*t,.006)));
+   }
+   for(const y of [11.96,14.85,17.74,18.25]){
+     const host=rig?(y<14.08?rudders[0].node:rudders[1].node):g;
+     let [x,,z]=fin(y,.998);line(host,dark,.009,[[x,y,z],[x,y,z+.18]]);
+   }
    const foil=(x,t,side,extra=0)=>{
     const c=x/11,le=61.33+c*12.35-.42*smooth((c-.82)/.18),te=72.45+3.79*c;
     const dz=te-le,th=(.012+.098*dz*Math.sqrt(t)*(1-t)*(1.42-t*.63))*side;
     return [x*h,7.48+1.43*c+th+extra,mix(le,te,t)]};
+   const midFoil=(x,t)=>{const u=foil(x,t,1),l=foil(x,t,-1);return [(u[0]+l[0])/2,(u[1]+l[1])/2,(u[2]+l[2])/2]};
    for(const q of [-1,1]){
-    sheet(g,paint,44,56,(u,v)=>foil(.45+10.55*u,.5-.5*Math.cos(v*PI),q),h*q>0);
+    const stab=sheet(g,paint,44,56,(u,v)=>foil(.45+10.55*u,.5-.5*Math.cos(v*PI),q),h*q>0);
+    if(rig)trimGrid(stab,44,56,(u,v)=>{
+      const x=.45+10.55*u,tc=.5-.5*Math.cos(v*PI);
+      return x>2.15&&x<10.35&&tc>.680;
+    });
     sheet(g,nickel,44,14,(u,v)=>foil(.45+10.55*u,.061*v*v,q,.008*q),h*q>0);
-    for(const f of [.677,.693,.992])line(g,seam,.012,seq(48,t=>foil(1.64+t*8.73,f,q,.006*q)));
-    for(const x of [2.15,6.47,10.35])line(g,seam,.013,seq(10,t=>foil(x,.68+.32*t,q,.009*q)));
+    line(g,seam,.012,seq(48,t=>foil(1.64+t*8.73,.677,q,.006*q)));
+    if(!rig){
+     for(const f of [.693,.992])line(g,seam,.012,seq(48,t=>foil(1.64+t*8.73,f,q,.006*q)));
+     for(const x of [2.15,6.47,10.35])line(g,seam,.013,seq(10,t=>foil(x,.68+.32*t,q,.009*q)));
+    }
+   }
+   if(rig){
+    sheet(g,seam,32,2,(u,v)=>foil(mix(2.15,10.35,u),.680,2*v-1),h<0);
+    [[2.17,6.44,0],[6.50,10.33,1]].forEach(([xa,xb,idx])=>{
+      const pa=midFoil(xa,.685),pb=midFoil(xb,.685),dx=xb-xa;
+      const origin=[(pa[0]+pb[0])/2,(pa[1]+pb[1])/2,(pa[2]+pb[2])/2];
+      const axis=V(1,h*(pb[1]-pa[1])/dx,h*(pb[2]-pa[2])/dx).normalize().toArray();
+      const elev=rig.moving(`elevator-${h}-${idx}`,(o,s)=>{
+        pivot(o,origin,axis,-.34*Math.max(-1,Math.min(1,s.elevator||0)));
+      });
+      for(const q of [-1,1]){
+        sheet(elev,paint,18,18,(u,v)=>foil(mix(xa,xb,u),mix(.685,1,v),q),h*q>0);
+        for(const f of [.693,.992])line(elev,seam,.012,seq(18,t=>foil(mix(xa,xb,t),f,q,.006*q)));
+      }
+      sheet(elev,seam,18,2,(u,v)=>foil(mix(xa,xb,u),.685,2*v-1),h>0);
+      for(const [xEnd,rev] of [[xa,h<0],[xb,h>0]])
+        sheet(elev,paint,2,16,(u,v)=>foil(xEnd,mix(.685,1,v),2*u-1),rev);
+      if(idx===1)for(const x of [8,9.2,10.28]){const p=foil(x,.99,1);line(elev,dark,.009,[p,[p[0],p[1],p[2]+.289]])}
+    });
+   }else{
+    for(const x of [8,9.2,10.28]){const p=foil(x,.99,1);line(g,dark,.009,[p,[p[0],p[1],p[2]+.289]])}
    }
    sheet(g,paint,1,32,(u,v)=>foil(11,v,u*2-1));
-   for(const x of [8,9.2,10.28]){const p=foil(x,.99,1);line(g,dark,.009,[p,[p[0],p[1],p[2]+.289]])}
    oval(g,paint,[h*1.77,7.79,67.27],[.68,.58,4.8],36);
    oval(g,metal,[h*2.15,7.82,67],[.296,.401,3.45],30);
    oval(g,paint,[h*2.34,7.81,67],[.16,.325,3.13],28);
@@ -4838,17 +4956,27 @@ function addWings(K) {
     pod.userData.flapFairing = moving ? 'tail' : 'fixed';
   }
 
-  // Approximate span stations: inboard double-slotted flap, inboard
-  // aileron, outboard single-slotted flap, and outboard aileron. Panel and
-  // guide dimensions are illustrative rather than factory measurements.
-  const inboardFlaps = [[3.50, 7.55], [7.67, 11.75]];
-  const outboardFlaps = [[16.19, 20.30], [20.42, 24.60]];
+  // Span stations from Boeing D6-58326-3 §2.2: one continuous inboard
+  // double-slotted flap, inboard aileron, one continuous outboard
+  // single-slotted flap, and outboard aileron, with four visible underwing
+  // flap track fairings per wing (one inboard, three outboard).
+  const inboardFlaps = [[3.50, 11.75]];
+  const outboardFlaps = [[16.19, 24.60]];
   const ailerons = [[11.90, 16.04], [24.76, 32.50]];
   const trailing = [...inboardFlaps, ...outboardFlaps, ...ailerons];
   const cutChord = ([a]) => outboardFlaps.some(([start]) => start === a) ? .74 : .76;
-  const tracks = [[7.45, 1.25], [10.45, 1.16], [17.6, 0.94], [21.7, 0.80], [24.2, 0.65]];
-  const slatBreaks = [3.1, 5.9, 8.7, 11.5, 14.4, 17.4, 20.4, 23.4, 26.4, 29.4, 31.5, 33.65];
-  const slats = slatBreaks.slice(1).map((b, i) => [slatBreaks[i] + 0.055, b - 0.055]);
+  const tracks = [[7.55, 1.25], [17.6, 0.94], [21.7, 0.80], [24.2, 0.65]];
+  // Lower-surface Krueger flaps in three spanwise groups clearing the
+  // inboard (|x|=11.93 m) and outboard (|x|=21.18 m) GEnx-2B nacelles/pylons,
+  // with zone chord fractions giving a realistic ~0.56 m physical chord.
+  const kruegerZones = [[3.10, 10.60, 0.064], [13.20, 20.05, 0.094], [22.30, 31.86, 0.138]];
+  const slatGroups = [
+    [[3.10, 5.60, 8.10, 10.60], 0.064],
+    [[13.20, 14.91, 16.62, 18.34, 20.05], 0.094],
+    [[22.30, 24.69, 27.08, 29.47, 31.86], 0.138]
+  ];
+  const slatBreaks = slatGroups.flatMap(([g]) => g);
+  const slats = slatGroups.flatMap(([g, q1]) => g.slice(1).map((b, i) => [g[i] + 0.055, b - 0.055, q1]));
   const spoilerBreaks = [4.25, 7.72, 11.19, 14.66, 18.13, 21.60, 25.05];
   const spoilers = spoilerBreaks.slice(1).map((b, i) => [spoilerBreaks[i] + 0.06, b - 0.06]);
 
@@ -4864,15 +4992,17 @@ function addWings(K) {
     xs.push(4.63, 6.37, 34.2);
     const nq = 48;
     const qs = Array.from({length: nq + 1}, (_, j) => (1 - Math.cos(Math.PI * j / nq)) / 2);
-    xs.push(...slatBreaks, ...slats.flat(), ...trailing.flat(),
+    xs.push(...kruegerZones.flatMap(([a, b]) => [a, b]), ...slatBreaks,
+      ...slats.flatMap(([a, b]) => [a, b]), ...trailing.flat(),
       ...trailing.flatMap(([a, b]) => [a + 0.055, b - 0.055]),
       ...spoilerBreaks, ...spoilers.flat());
-    qs.push(0.138, 0.145, 0.505, 0.51, 0.73, 0.735, 0.74, 0.745, 0.76, 0.765, 0.895, 0.898);
+    qs.push(0.015, 0.018, 0.060, 0.064, 0.090, 0.094, 0.138, 0.145, 0.505, 0.51, 0.73, 0.735, 0.74, 0.745, 0.76, 0.765, 0.895, 0.898);
     xs.sort((a, b) => a - b); qs.sort((a, b) => a - b);
     for (const samples of [xs, qs])
       for (let i = samples.length - 1; i > 0; i--) if (samples[i] === samples[i - 1]) samples.splice(i, 1);
     const stride = qs.length;
     const inRange = (x, ranges) => ranges.some(([a, b]) => x > a && x < b);
+    const inKrueger = (x, q) => kruegerZones.some(([a, b, q1]) => x > a && x < b && q > 0.015 && q < q1);
     for (let layer = 0; layer < 2; layer++) {
       const upper = layer === 0, verts = [], inds = [];
       for (const x of xs) for (const q of qs) verts.push(...point(side, x, q, upper, 0));
@@ -4884,7 +5014,7 @@ function addWings(K) {
         const z0=point(side,x,qs[j],upper,0)[2],z1=point(side,x,qs[j+1],upper,0)[2];
         const buriedShoulder=upper&&xs[i+1]<=3.65&&Math.max(z0,z1)>35&&Math.min(z0,z1)<36.65;
         const wheelBay=sectionLayers.get(plane)?.rig&&(xs[i+1]<=3.1||buriedShoulder)&&Math.max(z0,z1)>34.0&&Math.min(z0,z1)<37.8;
-        if (wheelBay || (x > 3.1 && x < 33.65 && q < 0.145) ||
+        if (wheelBay || (!upper && inKrueger(x, q)) ||
             trailing.some(range => inRange(x, [range]) && q > cutChord(range)) ||
             (upper && x > spoilerBreaks[0] && x < spoilerBreaks[spoilerBreaks.length - 1] &&
               q > 0.505 && q < 0.735)) continue;
@@ -4963,12 +5093,30 @@ function addWings(K) {
         const p = top(x, q); p[1] -= depth; return p;
       };
       const spoilerBottom = below(0.035), pocketFloor = below(0.08);
+      const kruegerRoof = (x, q) => {
+        const l = bottom(x, q), u = top(x, q);
+        l[1] = Math.min(u[1] - 0.012, l[1] + 0.055);
+        return l;
+      };
+      const kruegerBack = (x, q) => {
+        const l = bottom(x, q), u = top(x, q);
+        l[1] = Math.min(u[1] - 0.016, l[1] + 0.026);
+        return l;
+      };
       const fixed = builder();
-      fixed.rim(3.1, 33.65, 0, 0.145, top, bottom);
       for (const range of trailing) fixed.rim(...range, cutChord(range), 1, top, bottom);
       fixed.finish(inside);
       const lining = inside.clone(); lining.color.setHex(0x56636e);
       const edgeTrim = inside.clone(); edgeTrim.color.setHex(0x37434f);
+      for (const [za, zb, q1] of kruegerZones) {
+        const recess = builder();
+        recess.grid(za, zb, 0.015, q1, kruegerRoof, false);
+        recess.rim(za, zb, 0.015, q1, kruegerRoof, bottom);
+        recess.finish(lining);
+        // Bare-metal heated D-nose anti-ice strip ahead of the fixed upper skin.
+        patch(side, za, zb, 0, 0.045, doubleMetal, true, 0.0015, Math.ceil((zb - za) / 0.5), 5, false);
+        patch(side, za, zb, 0, 0.015, doubleMetal, false, 0.0015, Math.ceil((zb - za) / 0.5), 2, false);
+      }
       for(let j=0;j<6;j++){
         const bed=builder(),a=spoilerBreaks[j],b=spoilerBreaks[j+1];
         bed.grid(a,b,.505,.735,pocketFloor,true);
@@ -5008,19 +5156,49 @@ function addWings(K) {
           rod(p, r, 0.026, doubleMetal);
         }
       }
-      // Each nose panel has its own swept hinge and a pair of fixed guides.
-      slats.forEach(([a, b], i) => {
-        for (const x of [a + (b - a) * 0.25, a + (b - a) * 0.75]) {
-          const u = top(x, 0.145), l = bottom(x, 0.145);
-          const p = [u[0], (u[1] + l[1]) / 2, u[2]];
-          rod(p, [p[0], p[1], p[2] + 0.75], 0.035, doubleMetal);
-        }
-        hingeFittings(a, b, 0.145, 0.055);
-        const [center, axis] = hinge(a, b, 0.138);
+      // Lower-lip Krueger flap hinge: rigid flat inboard, slotted variable-camber outboard.
+      function lowerHinge(a, b, q) {
+        const p = bottom(a, q), r = bottom(b, q), dx = b - a;
+        const axis = [1, side * (r[1] - p[1]) / dx, side * (r[2] - p[2]) / dx];
+        const length = Math.hypot(...axis);
+        return [[(p[0] + r[0]) / 2, (p[1] + r[1]) / 2, (p[2] + r[2]) / 2],
+          axis.map(n => n / length)];
+      }
+      slats.forEach(([a, b, q1], i) => {
+        const qEnd = q1 - 0.004;
+        const [center, axis] = lowerHinge(a, b, 0.018);
+        const slotted = a > 12.5;
+        const deployPose = t => {
+          const drop = smooth(t / 0.15), slot = slotted ? smooth((t - 0.38) / 0.62) : 0;
+          return [(slotted ? 2.02 : 1.92) * t, [0, -0.025 * drop - 0.045 * slot, -0.11 * slot]];
+        };
         moving(`slat-${side}-${i}`, (group, state) => {
-          const t = progress(state.flaps);
-          K.pivot(group, center, axis, -0.10 * t, [0, -0.12 * t, -0.55 * t]);
-        }, () => volume(a, b, 0, 0.138, bottom, doubleMetal));
+          const [ang, off] = deployPose(progress(state.flaps));
+          K.pivot(group, center, axis, ang, off);
+        }, () => {
+          const part = builder();
+          part.grid(a, b, 0.018, qEnd, kruegerBack, true);
+          part.grid(a, b, 0.018, qEnd, bottom, false);
+          part.rim(a, b, 0.018, qEnd, kruegerBack, bottom);
+          part.finish(doubleControl);
+        });
+        if (animated) {
+          const qMid = 0.018 + (qEnd - 0.018) * 0.62;
+          for (const f of [0.24, 0.76]) {
+            const x = a + (b - a) * f;
+            const base = kruegerRoof(x, qMid * 0.88), lug = kruegerBack(x, qMid);
+            const pose = new THREE.Group(), origin = new THREE.Vector3(...base), Z = new THREE.Vector3(0, 0, 1);
+            moving(`kruegerLink-${side}-${i}-${f < 0.5 ? 0 : 1}`, (node, state) => {
+              const t = progress(state.flaps);
+              node.visible = t > 0.02;
+              const [ang, off] = deployPose(t);
+              K.pivot(pose, center, axis, ang, off);
+              const dir = new THREE.Vector3(...lug).applyQuaternion(pose.quaternion).add(pose.position).sub(origin);
+              node.position.copy(origin); node.scale.z = Math.max(0.01, dir.length());
+              node.quaternion.setFromUnitVectors(Z, dir.normalize());
+            }, () => { rod([0, 0, 0], [0, 0, 0.55], 0.022, edgeTrim); rod([0, 0, 0.55], [0, 0, 1], 0.015, doubleMetal); });
+          }
+        }
       });
       const wicks = [14.2, 16.8, 19.4, 21.8, 24.0, 26.0, 27.8, 29.4, 30.8, 32.0];
       function addWicks(a, b) {
@@ -5081,7 +5259,8 @@ function addWings(K) {
         hingeFittings(a, b, 0.76, 0.06);
         const [center, axis] = hinge(a, b, 0.765);
         moving(`aileron-${side}-${i}`, (group, state) => {
-          const t = Math.max(-1, Math.min(1, state.aileron || 0));
+          const lock = i === 1 && (state.airborne || 0) > 0.5 && progress(state.flaps) < 0.05 ? 0.12 : 1;
+          const t = Math.max(-1, Math.min(1, state.aileron || 0)) * lock;
           const droop = (i === 1 ? .12 : .07) * progress(state.flaps);
           K.pivot(group, center, axis, droop + side * 0.30 * t);
         }, () => { volume(a, b, 0.765, 1, bottom, doubleControl); addWicks(a, b); });
@@ -5400,19 +5579,22 @@ function addEngines(K) {
     }
     linerLines.mesh(exhaust);
 
-    // N6067E photos 584168 / 628246: fit the visible pitch and radiused
-    // scallops. The dorsal sector is relieved for the fixed strut.
+    // N6067E photos 584168 / 628246: six full rounded chevrons per side,
+    // relieved at 12 o'clock for the pylon and 6 o'clock for the flat C-duct latch beam.
     const fanEdge = (u,v,inside) => {
-      const a = TAU*v, t = wave(a,18);
-      const relief = Math.max(0, Math.min(1,(Math.sin(a)-0.91)/0.06));
-      const dz = u*((0.46+0.32*t)*(1-relief)+0.12*relief);
+      const a = TAU*v, t = wave(a,16);
+      const dorsal = Math.max(0, Math.min(1,(Math.sin(a)-0.89)/0.055));
+      const ventral = Math.max(0, Math.min(1,(-Math.sin(a)-0.90)/0.045));
+      const relief = Math.max(dorsal, ventral);
+      const dz = u*((0.46+0.32*t)*(1-relief)+0.12*dorsal+0.74*ventral);
       return pt(1.605-0.12*dz-0.035*u*t*(1-relief)-inside*(0.085-0.073*u),a,4.50+dz);
     };
-    const chevrons = builder(sleeve), lining = builder(sleeve);
+    const chevrons = builder(sleeve), lining = builder(sleeve), latchSeam = builder(sleeve);
     chevrons.patch(6,432,(u,v)=>fanEdge(u,v,0));
     chevrons.patch(1,432,(u,v)=>fanEdge(1,v,u));
     lining.patch(5,432,(u,v)=>fanEdge(u,v,1));
-    chevrons.mesh(paint); lining.mesh(exhaustDark);
+    latchSeam.patch(12,1,(u,v)=>pt(bodyRadius(2.35+2.15*u)*(1-0.002)+0.004, -Math.PI/2+(v-0.5)*0.008, 2.35+2.88*u));
+    chevrons.mesh(paint); lining.mesh(exhaustDark); latchSeam.mesh(seamMat);
     ring(exhaustDark, 3.54, 4.50, z => 1.405+0.115*(z-3.54)/0.96, 8, 96, sleeve);
 
     if (animated) {
@@ -6067,6 +6249,7 @@ function addGear(K) {
     // two world-coordinate pivot transforms, without recentering the meshes.
     const legPose = animated ? new T.Group() : null;
     const axlePin = [x, .94, z];
+    const unld = state => (state.airborne || 0) * (1 - phase(state.gear, 0, .22));
     function mainPose(state, t) {
       K.pivot(legPose, pivot, axis, angle * t, [0, lift * t, aft * t + (wing ? 0 : bodyClearance(state))]);
       legPose.updateMatrix();
@@ -6074,16 +6257,17 @@ function addGear(K) {
     target = part(name + 'Truck', (group, state) => {
       // applyMatrix4 decomposes the pose; reset any round-off in its scale.
       group.scale.set(1, 1, 1);
-      const t = progress(state);
-      // Lead with the wing truck tilt before the trunnion turns inboard.
-      // Level the body truck in step with the leg as it swings forward.
-      const pitch = wing ? -.48 * phase(state.gear, .08, .38)
-                         : -angle * t;
-      K.pivot(group, axlePin, [1, 0, 0], pitch);
+      const t = progress(state), u = unld(state);
+      // Unloaded 747 bogies extend on the oleo and hang nose-high in flight
+      // so rear tyres touch down first; retracting levels into bay pitch.
+      const pitch = (wing ? -.48 * phase(state.gear, .08, .38) : -angle * t) + (wing ? .78 : .70) * u;
+      K.pivot(group, axlePin, [1, 0, 0], pitch, [0, -.16 * u, 0]);
       mainPose(state, t);
       group.applyMatrix4(legPose.matrix);
       group.visible = state.gear < 1;
     });
+    // Chrome inner piston overlap keeps the oleo continuous when extended in flight.
+    rod(v(x, 0.94, z), v(x, 1.18, z - 0.014), 0.123, metal, 24);
     // Forged truck beam lies entirely between the paired tyres.
     box(x, 0.765, z, 0.205, 0.22, 1.64, darkSteel);
     box(x, 0.885, z, 0.16, 0.07, 0.88, metal);
@@ -6343,7 +6527,7 @@ function craneCentury(h,{cx,rect,text,poly,img}){
   rect(45.9,4.65,.14,2.48,tint);
   text('2026',41.47,5.89,7.46,2.86,tint,'900 120px Arial');
  }
- stencil(cx,'lh',snow,12.65,5.24,4.42,.72,h);img('bird',6.06,7.25,.85,.85);
+ stencil(cx,'lh',snow,12.45,5.24,3.45,.66,h);img('bird',6.06,7.25,.85,.85);
  text('Boeing 747-8',11.42,4.69,1.72,.155,snow);text('Niedersachsen',11.48,4.46,1.84,.159,snow);
  for(const z of ports.slice(0,2))rect(z+.62,5.82,.24,.31,'#f1b118');
  // Same physical order on both sides; all characters remain upright.
@@ -6382,7 +6566,7 @@ function sfCargo(h,tools){
  sfRoundel(tools,logo,6.49,1.49,false);
  text('AIRLINES',label,7.21,8.05,.99,'#16191e','900 120px Arial');
  Array.from('顺丰航空').forEach((ch,j)=>text(ch,label-h*(j-1.5)*2.19,5.83,1.32,.96,'#181b21','bold 120px "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif'));
- text('BOEING 747-8F',9.42,5.18,2.32,.18,sfInk,'italic bold 120px Arial');
+ text('BOEING 747-8F',6.35,5.18,2.24,.18,sfInk,'italic bold 120px Arial');
 }
 
 </script><script>
@@ -6450,7 +6634,7 @@ function sunriseBody(h,{cx:c,center,text}){
  }c.restore();
  // Orange saddle, curved silver band ahead of the stabiliser and pale tip.
  c.beginPath();c.moveTo(54,7.1);c.bezierCurveTo(61,7.8,62,9.6,65,10);c.lineTo(72,9.4);c.quadraticCurveTo(66,9.8,62,7.94);c.closePath();c.fillStyle='#fa8619';c.fill();
- c.beginPath();c.moveTo(64.7,9.8);c.bezierCurveTo(61.3,8.7,60.76,5.8,63.4,3.8);c.lineTo(65.7,3.8);c.bezierCurveTo(62.1,6.5,63.8,8.8,67.4,9.6);c.fillStyle='#cbd0d8';c.fill();
+ c.beginPath();c.moveTo(64.7,9.8);c.bezierCurveTo(61.4,8.6,61.1,5.9,62.3,3.1);c.lineTo(65.9,3.1);c.bezierCurveTo(63.4,6.1,64.4,8.7,68.0,9.6);c.closePath();c.fillStyle='#cbd0d8';c.fill();
  c.beginPath();c.moveTo(69,9.8);c.quadraticCurveTo(73,8.25,73.64,5.4);c.lineTo(77,5.4);c.lineTo(77,10);c.fillStyle='#eeeef1';c.fill();
  center(14.36,5.08,()=>boeingMark(c,7.45,1.18));text('747-8',5.9,5.05,.97,.19,'white','italic bold 120px Arial');
  text('I N T E R C O N T I N E N T A L',52.1,5.16,8.65,.32,'white','bold 120px Arial');text('N6067E',58.68,5.21,2.16,.32,'white');
@@ -6481,7 +6665,7 @@ function raster(m,w,h,bounds,side,draw){
  const img=(k,z,y,d,a)=>center(z,y,()=>{if(k==='ph'||k==='bird')cx.scale(-side,1);cx.drawImage(images[k],-d/2,-a/2,d,a)});
  function text(t,z,y,d,a,col,font='bold 120px Arial'){center(z,y,()=>{cx.fillStyle=col;cx.font=font;cx.textAlign='center';cx.textBaseline='middle';cx.scale(d/cx.measureText(t).width,a/90);cx.fillText(t,0,5)})}
  function star(x,y,r,n=5){cx.beginPath();for(let i=0;i<2*n;i++){const a=i*PI/n-PI/2;cx.lineTo(x+r*Math.cos(a)*(i%2?.4:1),y+r*Math.sin(a)*(i%2?.4:1))}cx.fill()}
- function flag(z,y,d,us){center(z,y,()=>{const a=d*(us?.526:.665);cx.translate(-d/2,-a/2);cx.scale(d,a);
+ function flag(z,y,d,us){center(z,y,()=>{cx.scale(-side,1);const a=d*(us?.526:.665);cx.translate(-d/2,-a/2);cx.scale(d,a);
   if(us){cx.fillStyle='#f9f7ec';cx.fillRect(0,0,1,1);cx.fillStyle='#ad2335';for(let i=0;i<13;i+=2)cx.fillRect(0,i/13,1,1/13);cx.fillStyle='#152c51';cx.fillRect(0,0,.407,7/13);cx.fillStyle='white';for(let i=0;i<9;i++)for(let j=0;j<(i%2?5:6);j++)star(.033+j*.068+(i%2)*.034,.055+i*.053,.016)}
   else{cx.fillStyle='#df0b1f';cx.fillRect(0,0,1,1);cx.fillStyle='#ffed3c';cx.scale(.67,1);star(.25,.245,.147);for(let [x,b] of [[.49,.095],[.586,.197],[.59,.345],[.49,.45]])star(x,b,.05)}
  })}
@@ -6532,17 +6716,23 @@ function repaint(i,res=8192){
     const heavier=(key,z,y,w,h,r)=>center(z,y,()=>{
      for(const [x,v] of [[-r,0],[r,0],[0,-r],[0,r],[0,0]])cx.drawImage(images[key],-w/2+x,-h/2+v,w,h);
     });
-    heavier('air',19.8,7.44,7.25,.981,.012);
-    heavier('cn',31.48,7.46,13.5,1.124,.018);
+    if(h<0){
+     heavier('air',19.8,7.44,7.25,.981,.012);
+     heavier('cn',31.48,7.46,13.5,1.124,.018);
+    }else{
+     heavier('cn',23.15,7.46,13.5,1.124,.018);
+     heavier('air',34.80,7.44,7.25,.981,.012);
+    }
     text(reg,57.22,6.94,2.37,.38,ink);text('BOEING 747-8',62.86,6.01,2.82,.227,'white','italic bold 120px Arial');
    }else if(i===1){
     poly(blue,[52.56,1],[57.59,5.85],[61.46,9.25],[69.86,10],[72.9,7.06],[70.1,4.3],[64.84,1]);
-    img('lh',15.41,7.213,10.05,1.431);
-    center(6.01,7.21,()=>{
+    // 2018 Lufthansa redesign (D-ABYA): pure wordmark between decks + small Door 1 welcome crane.
+    img('lh',15.65,7.14,7.90,1.04);
+    center(8.62,6.18,()=>{
      const icon=document.createElement('canvas');icon.width=icon.height=256;
      const pen=icon.getContext('2d');pen.drawImage(images.bird,0,0,256,256);
      pen.globalCompositeOperation='source-in';pen.fillStyle=blue;pen.fillRect(0,0,256,256);
-     cx.scale(-h,1);cx.drawImage(icon,-.433,-.433,.866,.866);
+     cx.scale(-h,1);cx.drawImage(icon,-.19,-.19,.38,.38);
     });
     for(const z of ports.slice(0,2))rect(z+.62,mainDeck.row-.163,.255,.327,'#ffc02b');
     text(reg,52.81,5.28,2.11,.348,ink);
@@ -6566,7 +6756,7 @@ function repaint(i,res=8192){
    // Small exit stencils, fuselage lap seams, drain and access covers.
    // The upper escape hatch interrupts the large lettering on the LH fuselage.
    if(i<3)rect(upperExit-upperDeck.width/2,upperDeck.sill,upperDeck.width,upperDeck.height,ivory);
-   for(const z of i===4?[]:ports){
+   for(const z of (i===4?(h<0?[ports[0]]:[]):ports)){
     const {sill,row}=mainDeck,print=i===1&&z<57?ink:'#f5f6f7';
     text('EXIT',z,row+.436,.193,.055,'#b93937');text('OPEN',z-.141,row+.276,.172,.047,print);
     rect(z-.535,sill-.048,1.07,.041,'#4a5057');
@@ -7147,7 +7337,7 @@ function controls(){
  // the opposite interpretation enables trails while the wheels are still down.
  const speed={gear:5.8,reverse:2.4,flaps:4.8,spoilers:1.45,cargo:4,upper:3,doors:3.3,thrust:2.6};
  const empty=()=>({gear:0,flaps:0,spoilers:0,reverse:0,cargo:0,upper:0,doors:[0,0,0,0,0],thrust:0,wiper:0});
- const targetState=empty(),progress=empty(),s={...empty(),fan:0},widgets={};
+ const targetState=empty(),progress=empty(),s={...empty(),fan:0,airborne:0,aileron:0,elevator:0,rudder:0},widgets={};
  let locationId=0,paused=false,wipeTime=0,lastGear=0,elapsed=0,demoIndex=-1,chosen=0,exporting=false;
  function menu(id){
   if(id){$('#brandOptions').hidden=true;$('#brandToggle').setAttribute('aria-expanded','false')}
@@ -7170,8 +7360,9 @@ function controls(){
  function user(){stopDemo();pause(false)}
  function focus(k){
   const i={gear:25,spoilers:32,flaps:26,reverse:27,thrust:5,wiper:12,upper:29,cargo:30,doors:28}[k];
-  if(k==='doors')presets[28][5]=ports[chosen?chosen-1:0];
-  if(k==='cargo')presets[30]=activePaint===4?['主货门',-106,6,-3,6.5,50.9,11]:['货舱',108,-5,2.77,4,13.3,9.2];
+  if(k==='doors')presets[28][5]=activePaint===4?ports[0]:ports[chosen?chosen-1:0];
+  if(k==='upper')presets[29]=activePaint===4?['上层门',104,18,2,8.4,8.0,6.2]:['上层门',-96,23,-2,8.5,15.35,6.2];
+  if(k==='cargo')presets[30]=activePaint===4?['机鼻与侧货门',-136,8,-1.5,6.3,5.2,17.5]:['货舱',108,-5,2.77,4,13.3,9.2];
   select(i,720);if(innerWidth<640&&demoIndex<0)menu('');
  }
  function current(k){return k==='doors'?(chosen?targetState.doors[chosen-1]:Math.min(...targetState.doors)):targetState[k]}
@@ -7204,7 +7395,6 @@ function controls(){
  const demo=[['thrust',.68,4],['reverse',1,3.6],['flaps',1,5.3],['spoilers',1,3.4],['gear',1,6.7],['gear',0,6.6],['doors',1,4],['upper',1,3.8],['cargo',1,5],['wiper',1,4.8]];
  function next(){
   if(++demoIndex>=demo.length){reset();select(0,500);return}
-  if(activePaint===4&&demo[demoIndex][0]==='doors')demoIndex++;
   let [key,value,duration]=demo[demoIndex];elapsed=duration;
   if(demoIndex===2){targetState.reverse=0;targetState.thrust=.22}
   if(demoIndex===4)targetState.spoilers=targetState.flaps=0;
@@ -7219,6 +7409,14 @@ function controls(){
   for(const k of Object.keys(speed)){
    if(k==='doors'){for(let i=0;i<5;i++){const v=follow(progress.doors[i],targetState.doors[i],speed.doors);geometry||=v!==progress.doors[i];progress.doors[i]=v;s.doors[i]=smooth(v)}continue}
    const v=follow(progress[k],targetState[k],speed[k]);if(k!=='thrust')geometry||=progress[k]!==v;progress[k]=v;s[k]=k==='gear'?v:smooth(v);
+  }
+  const air=follow(s.airborne,locationId>1?1:0,.65);if(air!==s.airborne){s.airborne=air;geometry=true}
+  const att=attitude.state(),basePitch=locationId>1?2:0,signed=x=>Math.max(-1,Math.min(1,x));
+  const wantAil=signed((att.targetBank-att.bank)*.14+att.bank*.028);
+  const wantElev=signed((att.targetPitch-att.pitch)*.16+(att.pitch-basePitch)*.045);
+  const wantRud=signed((att.targetBank-att.bank)*.08+att.bank*.022);
+  for(const [k,want] of [['aileron',wantAil],['elevator',wantElev],['rudder',wantRud]]){
+   const v=follow(s[k],want,.28);if(v!==s[k]){s[k]=v;geometry=true}
   }
   if(s.thrust){s.fan=(s.fan+dt*6.9*s.thrust)%tau;changed=true}
   if(targetState.wiper||wipeTime){const old=wipeTime;wipeTime+=dt/1.65;if(wipeTime>=1)wipeTime=targetState.wiper?wipeTime%1:0;s.wiper=.5-.5*Math.cos(tau*wipeTime);changed||=old!==wipeTime}
@@ -7548,7 +7746,7 @@ async function init(){
 }
 function assemble(freighter){
  for(const {glow} of positionLamps)glow.material.dispose();positionLamps.length=0;
- for(const [name,make] of [['Gear',addGear],['Fuselage',g=>addBody(g,shell,motion.rig,freighter)],['Empennage',g=>addTail(g,fin)],['Wing',addWings],['GEnx-2B',addEngines]]){
+ for(const [name,make] of [['Gear',addGear],['Fuselage',g=>addBody(g,shell,motion.rig,freighter)],['Empennage',g=>addTail(g,fin,motion.rig)],['Wing',addWings],['GEnx-2B',addEngines]]){
    const plane=group(name,aircraft);sectionLayers.set(plane,stance);if(name==='Fuselage'||name==='Empennage')make(plane);else make({...motion.rig,freighter,plane,gear:plane,paint:name==='GEnx-2B'?cowling:paint,metal,navy,positionLamp});batch(plane);
    if(name==='Fuselage'||name==='Wing')shadeUnderside(plane,shell);
  }
@@ -7614,7 +7812,7 @@ const attitude=(()=>{
  }
  $('#level').onpointerup=e=>{if(e.pointerType==='touch')level()};
  $('#level').onclick=level;
- return {update,level,sceneChanged,noseAxis};
+ return {update,level,sceneChanged,noseAxis,state:()=>({pitch,bank,targetPitch:p,targetBank:b})};
 })();
 
 </script><script>

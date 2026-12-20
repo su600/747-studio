@@ -35,12 +35,19 @@ function makeDoor(parent,half,h,z,y,w,H,rig,key,number){
    if(L>r){dz-=Math.sign(dz)*px*(1-r/L);dy-=Math.sign(dy)*py*(1-r/L)}
    return skin(z+dz,y+dy,h,dep)};
  // Capture the build's section: later variant rebuilds must not move this pivot.
- const doorPivot=skin(z,y+(cargo?height/2:0),h);
+ const topHinged=cargo||upper;
+ const doorPivot=skin(z,y+(topHinged?height/2:0),h);
  const door=rig.moving(`${key} ${h<0?'L':'R'}${number}`, (node,s)=>{
    const t=key==='doors'?s.doors[number-1]:s[key];
    if(cargo){pivot(node,doorPivot,[0,0,1],h*1.94*t,[h*.055*t,0,0]);return}
+   if(upper){
+     // D6-58326-3 §2.7.4 & N6067E photo 628238: canopy-style upper exit swings upward ~80°.
+     const lift=smooth((t-.08)/.92),unlatch=smooth(t/.22);
+     pivot(node,doorPivot,[0,0,1],h*1.40*lift,[h*.045*unlatch,.028*lift,0]);
+     return;
+   }
    const swing=smooth((t-.13)/.87),push=smooth(t/.36);
-   pivot(node,doorPivot,[0,1,0],h*.115*swing,[h*((upper?.78:.49)*push+(number===5?.34:0)*swing),.074*push,-(width+.21)*swing]);
+   pivot(node,doorPivot,[0,1,0],h*.115*swing,[h*(.49*push+(number===5?.34:0)*swing),.074*push,-(width+.21)*swing]);
  });
  const depth=upper?.62:cargo?.84:.96;
  sheet(door,face,16,32,(u,v)=>uv(lip(u,v,.002)),h<0);
@@ -65,7 +72,17 @@ function makeDoor(parent,half,h,z,y,w,H,rig,key,number){
  for(const dy of [-.63,0,.63]){
   const p=lip(.87,.5-dy*.55,-.107);panel(door,metal,p,[.056,.061,.145]);
  }
- if(!cargo){
+ if(upper){
+  for(const sideU of [.09,.91]){
+   const start=skin(z+(sideU-.5)*width*.92,y+height*.26,h,-.065),end=lip(sideU,.30,-.055);
+   const strut=rig.moving(`Hinge ${h}-${key}-${number}-${sideU<.5?'fwd':'aft'}`,(node,s)=>{
+    node.visible=s.upper>.035;
+    const endP=V(...end).applyQuaternion(door.quaternion).add(door.position),v=endP.clone().sub(V(...start));
+    node.position.copy(V(...start)).lerp(endP,.5);node.scale.z=Math.max(.01,v.length());node.quaternion.setFromUnitVectors(V(0,0,1),v.normalize());
+   });
+   panel(strut,metal,[0,0,0],[.032,.032,1]);
+  }
+ }else if(!cargo){
   const start=skin(z-width*.5,y,h,-.05),end=lip(.59,.5,-.067);
   const hinge=rig.moving(`Hinge ${h}-${key}-${number}`,(node,s)=>{
     const t=upper?s.upper:s.doors[number-1];node.visible=t>.035;

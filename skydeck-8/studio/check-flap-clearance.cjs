@@ -8,8 +8,8 @@ addWings({plane,...rig,paint,metal,navy});
 const channels=rig.channels.map(c=>c.node),flaps=channels.filter(n=>/^flap-/.test(n.name)),
  adjacent=channels.filter(n=>/^(aileron|spoiler)-/.test(n.name));
 const pods=[...plane.children,...flaps.flatMap(n=>n.children)].filter(n=>n.userData.flapFairing);
-assert.equal(pods.filter(m=>m.userData.flapFairing==='fixed').length,10);
-assert.equal(pods.filter(m=>m.userData.flapFairing==='tail'&&flaps.includes(m.parent)).length,10);
+assert.equal(pods.filter(m=>m.userData.flapFairing==='fixed').length,8);
+assert.equal(pods.filter(m=>m.userData.flapFairing==='tail'&&flaps.includes(m.parent)).length,8);
 const cache=new Map(),ray=new T.Ray(),hit=V();
 function data(mesh){
  const p=mesh.geometry.attributes.position,ix=mesh.geometry.index,tri=[],edges=new Map();

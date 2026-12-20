@@ -45,5 +45,5 @@ const attitude=(()=>{
  }
  $('#level').onpointerup=e=>{if(e.pointerType==='touch')level()};
  $('#level').onclick=level;
- return {update,level,sceneChanged,noseAxis};
+ return {update,level,sceneChanged,noseAxis,state:()=>({pitch,bank,targetPitch:p,targetBank:b})};
 })();
