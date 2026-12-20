@@ -44,7 +44,13 @@ for(const cover of match(/^Cover Body /)){
 }
 const mid=pose(.5);for(const re of [/Truck$/,/^noseLeg/,/^flap-/,/^spoiler-/,/-sleeve$/ ,/-fan$/, /^(doors|upper|cargo) /]){
  const selected=match(re);assert(selected.length);for(const o of selected){let i=groups.indexOf(o);assert.notDeepEqual(mid[i],start[i],o.name)}}
-for(const o of match(/^Cover (Nose|Wheel) bay/))assert(o.quaternion.angleTo(new T.Quaternion())>1.5);
+for(const o of match(/^Cover Nose bay/))assert(o.quaternion.angleTo(new T.Quaternion())>1.5);
+for(const o of match(/^Cover Wheel bay . outer/)){
+ const inner=groups.find(n=>n.name===o.name.replace('outer','inner'));
+ assert(inner.quaternion.angleTo(o.quaternion)>2.5,'outer bay panel must fold back against its carrier');
+ const bounds=new T.Box3().setFromObject(o,true);
+ assert(bounds.max.x<1.4&&bounds.min.x>-1.4,'folded panel must park near keel');
+}
 const bodyTrucks=match(/^body.*Truck$/);
 for(const t of [.4,.5,.6,.7,.76]){
  pose(t);

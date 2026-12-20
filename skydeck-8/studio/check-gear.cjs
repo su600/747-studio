@@ -46,6 +46,7 @@ function prepare([mesh,name]){
    const q=key(x,y,z);if(!grid.has(q))grid.set(q,[]);grid.get(q).push(id);
   }
  }
+ mesh.geometry.computeBoundingBox();
  return {mesh,name,grid,tris};
 }
 const targets=surfaces.map(prepare),ray=new T.Ray(),hit=V(),seen=new Set();
@@ -61,7 +62,8 @@ function intersects(s,a,b){
 }
 const results=new Map(),previous=new Map(),tyreHits=new Map(),steps=80,poses=[];
 const noseWheel=wheels.find(w=>w.name==='noseLeg').mesh;
-const bodyLegs=channels.filter(n=>/^body.*Leg$/.test(n.name));
+const bodyLegs=channels.filter(n=>/^(body|wing).*Leg$/.test(n.name));
+const wingCovers=targets.filter(s=>/^Cover (Wing|Wheel bay)/.test(s.name));
 const bellyCovers=targets.filter(s=>/^Cover (Body|Wheel bay)/.test(s.name));
 // Test actual mesh edges, including struts, stays, trunnions and hydraulics.
 const legEdges=bodyLegs.flatMap(leg=>leg.children.filter(m=>m.isMesh).map(mesh=>{
@@ -73,6 +75,7 @@ const legEdges=bodyLegs.flatMap(leg=>leg.children.filter(m=>m.isMesh).map(mesh=>
    if(!edges.has(key)){edges.add(key);pairs.push([a,b]);}
   }
  }
+ mesh.geometry.computeBoundingBox();
  return {mesh,leg,p,pairs};
 }));
 let lastNoseZ=Infinity;
@@ -97,8 +100,12 @@ for(let step=0;step<=steps;step++){
  if(step===0)assert(Math.abs(nose.z-7.74)<1e-6&&Math.abs(nose.y-.561)<1e-6,'deployed axle station changed');
  if(step===steps)assert(nose.z<6.606&&nose.y>2.9,'nose axle must finish inside the forward bay');
  lastNoseZ=nose.z;
- for(const s of targets)s.inv=s.mesh.matrixWorld.clone().invert();
- for(const {mesh,leg,p,pairs} of legEdges)for(const cover of bellyCovers){
+ for(const s of targets){
+  s.inv=s.mesh.matrixWorld.clone().invert();
+  s.bounds=s.mesh.geometry.boundingBox.clone().applyMatrix4(s.mesh.matrixWorld);
+ }
+ for(const {mesh,leg,p,pairs} of legEdges)for(const cover of (leg.name.startsWith('wing')?wingCovers:bellyCovers)){
+  if(!mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld).intersectsBox(cover.bounds))continue;
   const transform=cover.inv.clone().multiply(mesh.matrixWorld);
   const vertices=Array.from({length:p.count},(_,i)=>V().fromBufferAttribute(p,i).applyMatrix4(transform));
   if(pairs.some(([a,b])=>intersects(cover,vertices[a],vertices[b]))){
@@ -128,7 +135,7 @@ for(let step=0;step<=steps;step++){
 }
 for(const [k,v] of results)console.log(k,JSON.stringify(v));
 for(const [k,v] of tyreHits)console.log('Tyre / tyre',k,JSON.stringify(v));
-assert.equal(results.size,0,'sampled tyre intersects a tested sheet or hardware');
+assert.equal(results.size,0,'sampled tyre or strut intersects a tested sheet or hardware');
 assert.equal(tyreHits.size,0,'sampled vertices intersect another tyre');
 for(let step=steps;step>=0;step--){
  rig.pose({gear:step/steps,wiper:0,flaps:0,spoilers:0,doors:Array(5).fill(0),upper:0,cargo:0});root.updateMatrixWorld(true);
