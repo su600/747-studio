@@ -64,9 +64,10 @@ pose(.89);for(const o of match(/^Cover /)){
  const angle=o.quaternion.angleTo(new T.Quaternion());
  assert(/^Cover Wing /.test(o.name)?angle<1e-6:angle>.01,o.name);
 }
-for(let i=0;i<=80;i++){
- pose(i/80);
+for(let i=0;i<=240;i++){
+ pose(i/240);
  for(const o of match(/^Cover Wheel bay /)){
+  assert(new T.Box3().setFromObject(o,true).min.y>.01,o.name+' below ground at '+i/240);
   const p=o.children[0].geometry.attributes.position,side=o.name.includes(' L ')?-1:1;
   for(let k=0;k<p.count;k++)assert(side*V().fromBufferAttribute(p,k).applyMatrix4(o.matrix).x>0,'door crossed keel');
  }

@@ -372,7 +372,7 @@ function addGear(K) {
       // Follow the original truck path, but let the upper wing leg tuck down
       // about the shared pin as it folds. The pin itself stays on the truck.
       group.scale.set(1, 1, 1);
-      K.pivot(group, axlePin, axis, -side * .20 * t);
+      K.pivot(group, axlePin, axis, -side * .225 * t);
       mainPose(state, t);
       group.applyMatrix4(legPose.matrix);
       group.visible = state.gear < 1;

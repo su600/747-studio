@@ -20,6 +20,9 @@ for(const m of body.children)if(m.isMesh&&(m.geometry.attributes.position.count=
 for(const m of wing.children)if(m.isMesh&&m.userData.fixedWingSkin)surfaces.push([m,'wing skin']);
 for(const m of layers.open.children)if(m.isMesh&&m.material===bayInside)surfaces.push([m,'well']);
 for(const n of channels.filter(n=>/^Cover /.test(n.name)))for(const m of n.children.slice(0,2))surfaces.push([m,n.name]);
+const passage=channels.filter(n=>/^Passage /.test(n.name));
+assert.equal(passage.length,2);
+for(const n of passage)for(const m of n.children)surfaces.push([m,n.name]);
 assert.equal(surfaces.filter(([,n])=>n==='wing skin').length,4);
 assert.equal(surfaces.filter(([,n])=>n==='skin').length,6);
 assert.equal(channels.filter(n=>/^Cover /.test(n.name)).length,16);
@@ -63,7 +66,9 @@ function intersects(s,a,b){
 const results=new Map(),previous=new Map(),tyreHits=new Map(),steps=80,poses=[];
 const noseWheel=wheels.find(w=>w.name==='noseLeg').mesh;
 const bodyLegs=channels.filter(n=>/^(body|wing).*Leg$/.test(n.name));
-const wingCovers=targets.filter(s=>/^Cover (Wing|Wheel bay)/.test(s.name));
+// The fairing and lower wing used to span the gap between the two open
+// doors. Include those fixed sheets and the well linings, not just the lids.
+const wingCovers=targets.filter(s=>/^(Cover |Passage |wing skin|skin|well)/.test(s.name));
 const bellyCovers=targets.filter(s=>/^Cover (Body|Wheel bay)/.test(s.name));
 // Test actual mesh edges, including struts, stays, trunnions and hydraulics.
 const legEdges=bodyLegs.flatMap(leg=>leg.children.filter(m=>m.isMesh).map(mesh=>{
@@ -94,7 +99,7 @@ function insideTyre(mesh,world){
 }
 for(let step=0;step<=steps;step++){
  const t=step/steps;rig.pose({gear:t,wiper:0,flaps:0,spoilers:0,doors:Array(5).fill(0),upper:0,cargo:0});root.updateMatrixWorld(true);
- poses.push(channels.filter(n=>/Truck$|^noseLeg$|^Cover /.test(n.name)).map(n=>n.matrix.toArray()));
+ poses.push(channels.filter(n=>/Truck$|Leg$|^Cover |^Passage /.test(n.name)).map(n=>n.matrix.toArray()));
  const nose=V().setFromMatrixPosition(noseWheel.matrixWorld);
  assert(nose.z<=lastNoseZ+1e-8,'nose axle must not sweep aft during retraction');
  if(step===0)assert(Math.abs(nose.z-7.74)<1e-6&&Math.abs(nose.y-.561)<1e-6,'deployed axle station changed');
@@ -139,8 +144,8 @@ assert.equal(results.size,0,'sampled tyre or strut intersects a tested sheet or 
 assert.equal(tyreHits.size,0,'sampled vertices intersect another tyre');
 for(let step=steps;step>=0;step--){
  rig.pose({gear:step/steps,wiper:0,flaps:0,spoilers:0,doors:Array(5).fill(0),upper:0,cargo:0});root.updateMatrixWorld(true);
- const now=channels.filter(n=>/Truck$|^noseLeg$|^Cover /.test(n.name));
+ const now=channels.filter(n=>/Truck$|Leg$|^Cover |^Passage /.test(n.name));
  now.forEach((n,i)=>n.matrix.elements.forEach((v,j)=>assert(Math.abs(v-poses[step][i][j])<1e-8,'reverse pose')));
 }
-console.log('PASS: 18 tyres, 81 reversible poses; sampled radial/swept vertices against selected skin, covers and well hardware, plus sampled tyre pairs.');
+console.log('PASS: wing strut edges against skin, wells and doors; 18 tyres, 81 reversible poses; sampled radial/swept vertices against selected skin, covers and well hardware, plus sampled tyre pairs.');
 `)(require('../three.min.js'),assert);

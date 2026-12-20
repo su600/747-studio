@@ -1,3 +1,41 @@
+// Connect the two formerly separate cutouts. The lower fairing and the
+// adjacent wing strip must both clear the inward sweep of the strut.
+function strutPassage(layers,surface,side,wing){
+ const rig=layers.rig,g=surface.geometry,p=g.attributes.position,src=g.index.array;
+ const kept=[],panel=[],extension=[];
+ const suffix=side<0?'L':'R';
+ const node=wing?null:rig.moving('Passage '+suffix,(node,s)=>{
+  const open=smooth((s.gear-.02)/.14)*(1-smooth((s.gear-.48)/.23));
+  const release=smooth(open/.2);
+  node.position.set(side*.09*release,-.11*release,-2.94*smooth((open-.12)/.88));
+ });
+ for(let k=0;k<src.length;k+=3){
+  const a=src[k],b=src[k+1],c=src[k+2];
+  const z=(p.getZ(a)+p.getZ(b)+p.getZ(c))/3;
+  const x=Math.abs((p.getX(a)+p.getX(b)+p.getX(c))/3);
+  const j=Math.min(a%161,b%161,c%161);
+  const cut=wing?x>3.1&&x<5.95&&z>34.38&&z<36.91:
+   Math.floor(Math.min(a,b,c)/161)>=200&&Math.floor(Math.min(a,b,c)/161)<210&&j>=100&&j<126;
+  if(!cut)kept.push(a,b,c);
+  else if(wing?x>4.25:j>=110)(wing&&x>5.87?extension:panel).push(a,b,c);
+ }
+ g.setIndex(kept);
+ // Give each cut strip an inward-facing lining too: a single-sided skin
+ // disappears when the underside camera looks into the open wheel well.
+ function clad(parent,indices,material,atlas){
+  if(!indices.length)return;
+  const skin=copiedFaces(parent,g,indices,material,atlas);
+  const inner=skin.geometry.clone(),ix=inner.index.array;
+  for(let i=0;i<ix.length;i+=3)[ix[i],ix[i+1]]=[ix[i+1],ix[i]];
+  inner.translate(wing?0:-side*.014,.014,0);inner.computeVertexNormals();
+  mesh(parent,inner,doorLining);
+ }
+ if(!wing)clad(node,panel,ventralPaint,side);
+ else for(const [label,indices] of [['inner',panel],['outer',extension]]){
+  const leaf=rig.channels.find(c=>c.node.name==='Cover Wing '+suffix+' '+label).node;
+  clad(leaf,indices,leaf.children[0].material,0);
+ }
+}
 // Hinged shells use the exact cut triangles, UVs and normals of the parent loft.
 // Unlike a second cap mesh these panels are present throughout the whole stroke.
 function wellLeaves(layers,src,ix,stride,u0,u1,v0,v1,at,mat,side,nose,wing){
@@ -32,16 +70,20 @@ function wellLeaves(layers,src,ix,stride,u0,u1,v0,v1,at,mat,side,nose,wing){
    if(transfer&&outer){
     // The wing strut sweeps through the outboard rim. Fold this leaf back
     // under the inner one about their common seam, not about the rim.
-    rig.pivot(node,seam,seamAxis,-side*3.22*ease(swing,0,.51));
+    rig.pivot(node,seam,seamAxis,-side*3.22*ease(swing,0,.44));
     node.scale.set(1,1,1);node.updateMatrix();node.matrix.premultiply(bayCarrier.matrix);
     node.matrix.decompose(node.position,node.quaternion,node.scale);
     return;
    }
    // The body leaves hang beside the strut; do not throw them back nearly
    // flat against the belly. Keep the outer leaf flared slightly farther.
-   const angle=(transfer?1.30:nose?1.68:outer?1.87:1.72)*side*(outer?1:-1)*swing;
+   const angle=(transfer?1.30:nose?1.68:outer?1.87:1.72)*side*(outer?1:-1)*(transfer?ease(swing,.14,1):swing);
    rig.pivot(node,A,axis,angle);
-   if(transfer)node.updateMatrix();
+   if(transfer){
+    // A short rising carrier keeps the folded pair clear of the ground.
+    node.position.y+=.27*ease(swing,.45,1);
+    node.updateMatrix();
+   }
   });
   if(wing&&outer)wingCarrier=leaf;
   if(transfer&&!outer)bayCarrier=leaf;

@@ -106,6 +106,7 @@ function gearWell(parent,surface,stride,u0,u1,v0,v1,roof){
    if(wing)capMaterial.userData.isWingDoor=true;
    if(layers.rig)wellLeaves(layers,g,lids,stride,u0,u1,v0,v1,at,capMaterial,side,nose,wing);
    else copiedFaces(layers.closed,g,lids,capMaterial,wing||nose?0:side);
+   if(layers.rig&&(transfer||wing))strutPassage(layers,surface,side,wing);
    parent=layers.open;
  }
  const rim=[];
@@ -135,7 +136,7 @@ function gearWell(parent,surface,stride,u0,u1,v0,v1,roof){
   const ix=Array.from(walls.geometry.index.array),n=u1-u0,m=v1-v0;
   walls.geometry.setIndex(ix.slice(6*6*(n+m)));
   // Enclose the upper bay above both side entrances: no line of sight into the cabin.
-  for(const [count,edge,low] of [[n,i=>at(i+u0,v0),3.15],[m,j=>at(u1,j+v0),3.75]]){
+  for(const [count,edge,low] of [[n,i=>at(i+u0,v0),4.8],[m,j=>at(u1,j+v0),3.75]]){
    sheet(parent,bayInside,count,6,(u,v)=>{const [x,,z]=edge(Math.round(u*count));return [x,mix(low,roof,v),z]});
    for(let j=1;j<count;j+=3){const [x,,z]=edge(j);line(parent,bayBeam,.026,[[x,low,z],[x,roof,z]])}
   }
@@ -153,6 +154,13 @@ function gearWell(parent,surface,stride,u0,u1,v0,v1,roof){
    }
    geo.computeVertexNormals();
   }
+  return;
+ }
+ if(wing&&layers?.rig){
+  // The inboard wall and transverse ribs used to bisect the folding leg.
+  // Keep the outboard structure, with an uninterrupted passage to the bay.
+  const n=u1-u0,m=v1-v0;
+  walls.geometry.setIndex(Array.from(walls.geometry.index.array).slice(n*6,(n+m)*6));
   return;
  }
  if(nose){const ix=Array.from(walls.geometry.index.array);ix.splice(6*(u1-u0+v1-v0),6*(u1-u0));walls.geometry.setIndex(ix)}

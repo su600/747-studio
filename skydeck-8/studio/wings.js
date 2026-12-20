@@ -199,7 +199,8 @@ function addWings(K) {
         // These wing-root sheets are inside the fuselage. Leave the common
         // wheel bay clear instead of drawing buried wing skins across it.
         const z0=point(side,x,qs[j],upper,0)[2],z1=point(side,x,qs[j+1],upper,0)[2];
-        const wheelBay=sectionLayers.get(plane)?.rig&&xs[i+1]<=3.1&&Math.max(z0,z1)>34.0&&Math.min(z0,z1)<37.8;
+        const buriedShoulder=upper&&xs[i+1]<=3.65&&Math.max(z0,z1)>35&&Math.min(z0,z1)<36.65;
+        const wheelBay=sectionLayers.get(plane)?.rig&&(xs[i+1]<=3.1||buriedShoulder)&&Math.max(z0,z1)>34.0&&Math.min(z0,z1)<37.8;
         if (wheelBay || (x > 3.1 && x < 33.65 && q < 0.145) ||
             trailing.some(range => inRange(x, [range]) && q > cutChord(range)) ||
             (upper && x > spoilerBreaks[0] && x < spoilerBreaks[spoilerBreaks.length - 1] &&
@@ -216,6 +217,13 @@ function addWings(K) {
         qs.indexOf((1 - Math.cos(Math.PI * 28 / nq)) / 2),
         qs.indexOf((1 - Math.cos(Math.PI * 32 / nq)) / 2),4.405);
     }
+    // Follow the upper airfoil rather than putting a flat ceiling through
+    // the trunnion as it lifts into the wing-root passage.
+    const wells=sectionLayers.get(plane);
+    if(wells?.rig)sheet(wells.open,bayInside,12,12,(u,v)=>{
+      const x=mix(4.22,6.37,u),z=mix(34.45,36.92,v),[le,te]=section(x);
+      return point(side,x,(z-le)/(te-le),true,-.047);
+    },side<0);
     // Small closed end cap, following the same section at the raked tip.
     const capV = [], capI = [];
     for (let j = 0; j <= nq; j++) {
