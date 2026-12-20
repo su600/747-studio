@@ -92,8 +92,8 @@ function setPaint(i){
   aircraft.clear();stance.open.clear();stance.closed.clear();aircraft.add(stance.open,stance.closed);
   assemble(i===4);r.pose(motion.s);gearShading(stance.closed.visible);
  }
- activePaint=i;$('#brandName').textContent=brandNames[i];$('#brandToggle img').src=brandLogos[i];document.body.classList.toggle('freight',i===4);all('.brand-option').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));$('#brandOptions').hidden=true;$('#brandToggle').setAttribute('aria-expanded','false');
- repaint(i,Math.min(8192,renderer.capabilities.maxTextureSize));$('#caption b').innerText=['AIR CHINA   /   B-2485','LUFTHANSA   /   D-ABYA','VC-25B   /   2023 蓝白构想','LUFTHANSA 100   /   D-ABYN','SF AIRLINES   /   747-8F · B-2422 配色','ANA   /   747-8I 概念涂装','BOEING   /   747-8I · SUNRISE'][i];invalidate()}
+ activePaint=i;$('#brandName').textContent=brandNames[i];$('#brandToggle img').src=brandLogos[i];document.body.classList.toggle('freight',i===4);all('.brand-option').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.paint)===i)));$('#brandOptions').hidden=true;$('#brandToggle').setAttribute('aria-expanded','false');
+ repaint(i,Math.min(8192,renderer.capabilities.maxTextureSize));$('#caption b').innerText=['AIR CHINA   /   B-2485','LUFTHANSA   /   D-ABYA','AIR FORCE ONE   /   VC-25B · 旧版蓝白','LUFTHANSA 100   /   D-ABYN','SF AIRLINES   /   747-8F · B-2422 配色','ANA   /   747-8I 概念涂装','BOEING   /   747-8I · SUNRISE','AIR FORCE ONE   /   VC-25B · 2026 新涂装'][i];invalidate()}
 const positionLamps=[],lampView=new T.Vector3(),lampRotation=new T.Quaternion();
 let lampGlow;
 function positionLamp(parent,p,side,aft){
@@ -245,7 +245,7 @@ async function exportModel(){
  finally{baked.forEach(g=>g.dispose())}
 }
 const TExporter=window.GLTFExporter;
-$('#glb').onclick=async function(){motion.lock(true);this.disabled=true;this.textContent='正在打包…';try{const bytes=await exportModel();download(new Blob([bytes],{type:'model/gltf-binary'}),['B-2485','D-ABYA','Blue-concept','D-ABYN','SF-747-8F-concept','ANA-747-8I-concept','Boeing-747-8I-Sunrise'][activePaint]+(stance.closed.visible?'-gear-up':'')+'.glb')}catch(e){alert(e.message)}finally{motion.lock(false);this.disabled=false;this.textContent='导出当前姿态 GLB'}};
+$('#glb').onclick=async function(){motion.lock(true);this.disabled=true;this.textContent='正在打包…';try{const bytes=await exportModel();download(new Blob([bytes],{type:'model/gltf-binary'}),['B-2485','D-ABYA','Air-Force-One-old','D-ABYN','SF-747-8F-concept','ANA-747-8I-concept','Boeing-747-8I-Sunrise','Air-Force-One-new'][activePaint]+(stance.closed.visible?'-gear-up':'')+'.glb')}catch(e){alert(e.message)}finally{motion.lock(false);this.disabled=false;this.textContent='导出当前姿态 GLB'}};
 const drag=new Map();let moved=0,pair=null,gestureFrame=0,ignoreRemaining=false;
 canvas.oncontextmenu=e=>e.preventDefault();
 function pairState(){
@@ -297,11 +297,12 @@ window.onkeydown=e=>{if(!ready||$('dialog').open||e.ctrlKey||e.metaKey)return;if
 async function init(){
  resize();window.onresize=resize;studio();await logos();motion=controls();stance.rig=motion.rig;motion.rig.surfaceDoors=true;
  quickViews.forEach((id,i)=>{const b=document.createElement('button');b.innerHTML=studioIcons.view(i)+`<span>${presets[id][0]}</span>`;b.setAttribute('aria-keyshortcuts',String(i+1));b.onclick=()=>select(id,500);$('footer').append(b)});
- brandNames=['中国国航','汉莎航空','总统专机构想','汉莎百年 · D-ABYN','顺丰货机 · 747-8F','全日空 · ANA','波音原厂 · Sunrise'];
- const blueMark='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="#101e43" d="M0 0h64v64H0z"/><circle cx="32" cy="32" r="24" fill="none" stroke="#d7b25e" stroke-width="3"/><path fill="#d7b25e" d="m32 8 5 17 18-3-14 11 8 16-17-9-17 9 8-16L9 22l18 3z"/></svg>');
+ brandNames=['中国国航','汉莎航空','空军一号-旧','汉莎百年 · D-ABYN','顺丰货机 · 747-8F','全日空 · ANA','波音原厂 · Sunrise','空军一号-新'];
+ const blueMark='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="#7db3d0" d="M0 0h64v64H0z"/><path fill="#1c496b" d="M0 0h64v22H0z"/><path fill="#d7b25e" d="M0 22h64v4H0z"/><circle cx="32" cy="43" r="14" fill="#132841" stroke="#d7b25e" stroke-width="2.5"/><path fill="#f1dc9e" d="m32 32 2.8 8.2h8.6l-7 5.1 2.7 8.2-7.1-5.1-7.1 5.1 2.7-8.2-7-5.1h8.6z"/></svg>');
+ const af1NewMark='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="#f8f9fa" d="M0 0h64v26H0z"/><path fill="#b51d29" d="M0 24h64v9H0z"/><path fill="#cca44b" d="M0 34.5h64v3.5H0z"/><path fill="#0b1d3a" d="M0 38h64v26H0z"/><circle cx="32" cy="51" r="9.5" fill="#132841" stroke="#e6d493" stroke-width="2"/><path fill="#f8f9fa" d="m32 43.5 2 5.7h6l-4.9 3.5 1.9 5.7-5-3.6-5 3.6 1.9-5.7-4.9-3.5h6z"/></svg>');
  const sfMarkIcon='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#18202b"/><path d="M30 7a25 25 0 0 0-22 25M34 57a25 25 0 0 0 22-25" fill="none" stroke="white" stroke-width="5"/><text x="14" y="41" font-size="25" font-family="Arial" font-weight="bold" fill="white">SF</text><circle cx="47" cy="21" r="4" fill="#e92739"/></svg>');
- brandLogos=[EMBLEMS.ph,EMBLEMS.bird,blueMark,EMBLEMS.bird,sfMarkIcon,anaIcon(),boeingIcon()];
- const brandOptions=$('#brandOptions');brandNames.forEach((name,i)=>{const b=document.createElement('button');b.className='brand-option';b.setAttribute('aria-pressed',String(i===0));b.innerHTML=`<img alt=""><span>${name}</span>`;b.querySelector('img').src=brandLogos[i];b.onclick=()=>setPaint(i);brandOptions.append(b)});
+ brandLogos=[EMBLEMS.ph,EMBLEMS.bird,blueMark,EMBLEMS.bird,sfMarkIcon,anaIcon(),boeingIcon(),af1NewMark];
+ const brandOptions=$('#brandOptions');[0,1,2,7,3,4,5,6].forEach(i=>{const b=document.createElement('button');b.className='brand-option';b.dataset.paint=String(i);b.setAttribute('aria-pressed',String(i===0));b.innerHTML=`<img alt=""><span>${brandNames[i]}</span>`;b.querySelector('img').src=brandLogos[i];b.onclick=()=>setPaint(i);brandOptions.append(b)});
  $('#brandToggle').onclick=()=>{if(brandOptions.hidden)motion.menu('');brandOptions.hidden=!brandOptions.hidden;$('#brandToggle').setAttribute('aria-expanded',String(!brandOptions.hidden))};
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!brandOptions.hidden){$('#brandToggle').click();$('#brandToggle').focus()}});
  document.addEventListener('pointerdown',e=>{if(!e.target.closest('.nav-brand-select')){brandOptions.hidden=true;$('#brandToggle').setAttribute('aria-expanded','false')}});

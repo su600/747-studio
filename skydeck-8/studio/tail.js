@@ -60,6 +60,12 @@ function addTail(g,finPaint,rig=null){
     });
     sheet(g,nickel,44,14,(u,v)=>foil(.45+10.55*u,.061*v*v,q,.008*q),h*q>0);
     line(g,seam,.012,seq(48,t=>foil(1.64+t*8.73,.677,q,.006*q)));
+    if(q>0){
+     // Dark charcoal stabilizer torsion-box NO-STEP outline on upper surface.
+     line(g,dark,.018,seq(36,t=>foil(mix(2.25,9.55,t),.245,1,.008)));
+     line(g,dark,.018,seq(36,t=>foil(mix(2.25,9.55,t),.632,1,.008)));
+     for(const xb of [2.25,9.55])line(g,dark,.018,seq(10,t=>foil(xb,mix(.245,.632,t),1,.008)));
+    }
     if(!rig){
      for(const f of [.693,.992])line(g,seam,.012,seq(48,t=>foil(1.64+t*8.73,f,q,.006*q)));
      for(const x of [2.15,6.47,10.35])line(g,seam,.013,seq(10,t=>foil(x,.68+.32*t,q,.009*q)));
@@ -81,11 +87,13 @@ function addTail(g,finPaint,rig=null){
       sheet(elev,seam,18,2,(u,v)=>foil(mix(xa,xb,u),.685,2*v-1),h>0);
       for(const [xEnd,rev] of [[xa,h<0],[xb,h>0]])
         sheet(elev,paint,2,16,(u,v)=>foil(xEnd,mix(.685,1,v),2*u-1),rev);
-      if(idx===1)for(const x of [8,9.2,10.28]){const p=foil(x,.99,1);line(elev,dark,.009,[p,[p[0],p[1],p[2]+.289]])}
+      if(idx===1)for(const [x,len] of [[9.60,.23],[9.94,.21],[10.26,.19]]){const p=foil(x,.994,1);line(elev,dark,.008,[p,[p[0],p[1],p[2]+len]])}
     });
    }else{
-    for(const x of [8,9.2,10.28]){const p=foil(x,.99,1);line(g,dark,.009,[p,[p[0],p[1],p[2]+.289]])}
+    for(const [x,len] of [[9.60,.23],[9.94,.21],[10.26,.19]]){const p=foil(x,.994,1);line(g,dark,.008,[p,[p[0],p[1],p[2]+len]])}
    }
+   // Fixed outer stabilizer tip static discharge wicks within the 76.25 m overall length envelope.
+   for(const [x,len] of [[10.44,.16],[10.60,.12]]){const p=foil(x,.994,1);line(g,dark,.008,[p,[p[0],p[1],p[2]+len]])}
    sheet(g,paint,1,32,(u,v)=>foil(11,v,u*2-1));
    oval(g,paint,[h*1.77,7.79,67.27],[.68,.58,4.8],36);
    oval(g,metal,[h*2.15,7.82,67],[.296,.401,3.45],30);

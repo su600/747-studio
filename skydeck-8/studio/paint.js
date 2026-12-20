@@ -39,15 +39,63 @@ function paintMicrotexture(){
 }
 const microtexture=paintMicrotexture();
 for(const m of Object.values(shell)){m.roughnessMap=microtexture;m.roughness=.264}
+function af1Seal(cx,star,blue,outerRim=false){
+ if(outerRim){cx.beginPath();cx.arc(0,0,.86,0,tau);cx.fillStyle='#f4f5f7';cx.fill()}
+ for(let [r,color] of [[.814,'#b69b55'],[.755,'#132841'],[.562,'#e6d493'],[.53,'#2a4161']]){cx.beginPath();cx.arc(0,0,r,0,tau);cx.fillStyle=color;cx.fill()}
+ cx.fillStyle='#f1dc9e';for(let j=0;j<36;j++)star(.66*Math.cos(j*tau/36),.66*Math.sin(j*tau/36),.035);
+ cx.beginPath();for(const [x,y] of [[-.495,-.21],[-.14,-.11],[0,-.26],[.14,-.11],[.495,-.21],[.31,.04],[.12,.11],[.2,.37],[0,.29],[-.2,.37],[-.12,.11],[-.31,.04]])cx.lineTo(x,y);cx.closePath();cx.fillStyle='#c4a25b';cx.fill();
+ cx.fillStyle='white';cx.fillRect(-.121,-.08,.242,.225);cx.fillStyle='#b72f37';for(let j=-2;j<=2;j++)cx.fillRect(j*.047,-.02,.024,.16);cx.fillStyle=blue;cx.fillRect(-.124,-.092,.25,.074);
+}
+function usafRoundel(cx,star,r){
+ const bw=r*1.82,bh=r*.54,sh=bh/3,rim=r*.085;
+ cx.fillStyle='#0c234b';cx.fillRect(-bw-rim,-bh/2-rim,2*(bw+rim),bh+2*rim);
+ cx.beginPath();cx.arc(0,0,r+rim,0,tau);cx.fill();
+ cx.fillStyle='#f8f9fa';cx.fillRect(-bw,-bh/2,2*bw,bh);
+ cx.fillStyle='#b51d29';cx.fillRect(-bw,-sh/2,2*bw,sh);
+ cx.beginPath();cx.arc(0,0,r,0,tau);cx.fillStyle='#0c234b';cx.fill();
+ cx.fillStyle='#f8f9fa';star(0,0,r*.94);
+}
+function wavingUsFlag(cx,center,star,side,z,y,d){
+ center(z,y,()=>{
+  cx.scale(-side,1);
+  const a=d*.535,N=64;
+  const pt=(u,v)=>[
+   (u-.5)*d+(.5-v)*d*.23+.018*d*Math.sin(u*PI*2.1),
+   (v-.5)*a+a*(.088*Math.sin(u*PI*2.32-.38+v*.28)-.042*u)
+  ];
+  const ribbon=(u0,u1,v0,v1,col)=>{
+   cx.beginPath();
+   for(let k=0;k<=N;k++){const [px,py]=pt(mix(u0,u1,k/N),v0);k?cx.lineTo(px,py):cx.moveTo(px,py)}
+   for(let k=N;k>=0;k--){const [px,py]=pt(mix(u0,u1,k/N),v1);cx.lineTo(px,py)}
+   cx.closePath();cx.fillStyle=col;cx.fill();
+  };
+  for(let s=0;s<13;s++)ribbon(0,1,s/13,(s+1)/13+.004,s%2?'#f7f6ee':'#b31e2e');
+  ribbon(0,.415,0,7/13,'#13294d');
+  cx.fillStyle='#f9f9fb';
+  for(let r=0;r<9;r++){
+   const cols=r%2?5:6;
+   for(let c=0;c<cols;c++){
+    const u=.036+c*.066+(r%2)*.033,v=.056+r*.0535,[px,py]=pt(u,v),[qx,qy]=pt(u+.01,v);
+    cx.save();cx.translate(px,py);cx.rotate(Math.atan2(qy-py,qx-px));star(0,0,a*.030);cx.restore();
+   }
+  }
+  for(let k=0;k<N;k++){
+   const u0=k/N,u1=(k+1)/N,slope=Math.cos(u0*PI*2.32-.38);
+   if(Math.abs(slope)<.12)continue;
+   ribbon(u0,u1,0,1,slope>0?`rgba(8,16,34,${(.085*slope).toFixed(3)})`:`rgba(255,255,255,${(-.065*slope).toFixed(3)})`);
+  }
+ });
+}
 function repaint(i,res=8192){
- makeKeelTexture(i===3);ventralPaint.color.set(['#d2d7dd','#f8f9fa','#82b6d2','#fff',sfInk,anaBelly,sunriseBelly][i]).multiply(paint.color);
+ const af1Navy='#0b1d3a',af1Red='#b51d29',af1Gold='#cca44b',lhLead=y=>63.18+1.1732*(y-11.1);
+ makeKeelTexture(i===3);ventralPaint.color.set(['#d2d7dd','#f8f9fa','#82b6d2','#fff',sfInk,anaBelly,sunriseBelly,af1Navy][i]).multiply(paint.color);
  cowling.color.set(i===4?'#1c2028':i===2?'#1c496b':'#f4f6f8');
- blankPanel.color.set([0x152a56,0xeff1f2,0x1c496b,0xe7ebf0,0xffffff,0x174395,0xf8f9fa][i]);
- blankSeal.color.set([0x334979,0xbac0c8,0x315a74,0xb7c0cc,0xb7c0cc,0x778db6,0xb7c0cc][i]);
+ blankPanel.color.set([0x152a56,0xeff1f2,0x1c496b,0xe7ebf0,0xffffff,0x174395,0xf8f9fa,0xb51d29][i]);
+ blankSeal.color.set([0x334979,0xbac0c8,0x315a74,0xb7c0cc,0xb7c0cc,0x778db6,0xb7c0cc,0x8f1c26][i]);
  const ink='#111c34',blue='#061635',ivory='#f8f9fa',reg=['B-2485','D-ABYA','VC-25B'][i];
  for(const h of [-1,1]){
   raster(gearLabels[h],512,192,[0,0,1,1],h,({rect,text})=>{
-   rect(0,0,1,1,i===3?jubilee:ivory);text(['2485','YA','USA','YN','SF','ANA','6067'][i],.5,.5,.69,.62,i===3?jubileeWhite:ink)
+   rect(0,0,1,1,i===3?jubilee:i===7?af1Navy:ivory);text(['2485','YA','USA','YN','SF','ANA','6067','30000'][i],.5,.5,.69,.62,i===3||i===7?jubileeWhite:ink)
   });
   raster(shell[h],res,res/8,[0,1,74.22,9.8],h,tools=>{const {cx,img,rect,text,poly,flag,center,star}=tools;
    rect(-1,0,80,12,ivory);
@@ -70,9 +118,12 @@ function repaint(i,res=8192){
     }
     text(reg,57.22,6.94,2.37,.38,ink);text('BOEING 747-8',62.86,6.01,2.82,.227,'white','italic bold 120px Arial');
    }else if(i===1){
-    poly(blue,[52.56,1],[57.59,5.85],[61.46,9.25],[69.86,10],[72.9,7.06],[70.1,4.3],[64.84,1]);
-    // 2018 Lufthansa redesign (D-ABYA): pure wordmark between decks + small Door 1 welcome crane.
-    img('lh',15.65,7.14,7.90,1.04);
+    // Align fuselage dark-blue wrap seamlessly with fin leading sweep & rudder trailing root [72.66, 9.04].
+    poly(blue,[lhLead(0),0],[lhLead(10.2),10.2],[72.78,10.2],[72.66,9.04],[72.56,7.80],[72.32,6.00],[72.10,0]);
+    // 2018 Lufthansa redesign (D-ABYA): wordmark centered so "th" sits beneath the 15.37 m upper exit,
+    // Star Alliance emblem aft of cockpit, and small Door 1 welcome crane.
+    img('lh',16.05,7.16,8.48,1.09);
+    star(8.32,8.58,.28);text('STAR ALLIANCE',8.32,8.34,.82,.068,ink);
     center(8.62,6.18,()=>{
      const icon=document.createElement('canvas');icon.width=icon.height=256;
      const pen=icon.getContext('2d');pen.drawImage(images.bird,0,0,256,256);
@@ -87,20 +138,38 @@ function repaint(i,res=8192){
    else if(i===4)sfCargo(h,tools);
    else if(i===5)anaBody(h,tools);
    else if(i===6)sunriseBody(h,tools);
-   else{
+   else if(i===7){
+    // Official 2026 USAF Executive Airlift VC-25B livery: white upper hull, crimson window
+    // cheatline, crisp white hairline + metallic gold stripe, and dark-navy lower hull.
+    const bandCurve=(dyTop,dyBot)=>{
+     cx.beginPath();
+     cx.moveTo(-.2,5.30+dyTop);cx.bezierCurveTo(.7,5.56+dyTop,2.3,5.66+dyTop,4.8,5.66+dyTop);
+     cx.lineTo(57.8,5.66+dyTop);cx.bezierCurveTo(63.8,5.70+dyTop,69.4,6.46+dyTop*.8,74.35,7.46+dyTop*.42);
+     if(dyBot===null){cx.lineTo(74.35,0);cx.lineTo(-.2,0)}
+     else{
+      cx.lineTo(74.35,7.46+dyBot*.42);cx.bezierCurveTo(69.4,6.46+dyBot*.8,63.8,5.70+dyBot,57.8,5.66+dyBot);
+      cx.lineTo(4.8,5.66+dyBot);cx.bezierCurveTo(2.3,5.66+dyBot,.7,5.56+dyBot,-.2,5.30+dyBot);
+     }
+     cx.closePath();
+    };
+    bandCurve(-.165,null);cx.fillStyle=af1Navy;cx.fill();
+    bandCurve(-.052,-.168);cx.fillStyle=af1Gold;cx.fill();
+    bandCurve(.605,0);cx.fillStyle=af1Red;cx.fill();
+    text('UNITED STATES  OF  AMERICA',31.35,7.35,29.2,.98,'#101b30','120px Georgia, serif');
+    center(16.35,4.60,()=>af1Seal(cx,star,blue,true));
+    center(62.15,6.88,()=>usafRoundel(cx,star,.39));
+   }else{
     // Public March 2023 blue/white VC-25B design, applied to the passenger shell.
     rect(0,0,78,5.64,'#82b6d2');rect(0,5.56,78,.8,'#1c496b');rect(0,6.36,78,.084,'#caa658');
     cx.beginPath();cx.moveTo(-.1,6.33);cx.lineTo(-.1,9.65);cx.lineTo(5.3,9.16);cx.bezierCurveTo(8.9,9.2,6.1,6.38,14.2,6.36);cx.closePath();cx.fillStyle='#1c496b';cx.fill();
     poly('#1c496b',[0,3.1],[6.8,3.92],[19,4.75],[34,5.33],[55,5.61],[77,5.61],[77,6.04],[0,6.04]);
     text('UNITED STATES  OF  AMERICA',30.94,7.36,30.4,1.085,'#171d25','120px Georgia, serif');
-    center(11.64,7.32,()=>{for(let [r,color] of [[.814,'#b69b55'],[.755,'#132841'],[.562,'#e6d493'],[.53,'#2a4161']]){cx.beginPath();cx.arc(0,0,r,0,tau);cx.fillStyle=color;cx.fill()}
-     cx.fillStyle='#f1dc9e';for(let j=0;j<36;j++)star(.66*Math.cos(j*tau/36),.66*Math.sin(j*tau/36),.035);
-     poly('#c4a25b',[-.495,-.21],[-.14,-.11],[0,-.26],[.14,-.11],[.495,-.21],[.31,.04],[.12,.11],[.2,.37],[0,.29],[-.2,.37],[-.12,.11],[-.31,.04]);rect(-.121,-.08,.242,.225,'white');for(let j=-2;j<=2;j++)rect(j*.047,-.02,.024,.16,'#b72f37');rect(-.124,-.092,.25,.074,blue)});
+    center(11.64,7.32,()=>af1Seal(cx,star,blue,false));
    }
    if(i<2||i===5)center(7.93,8.58,()=>{for(let j=0;j<5;j++){cx.rotate(tau/5);poly('#252932',[0,-.437],[-.146,-.195],[.135,-.25]);poly('#768393',[-.146,-.195],[.135,-.25],[.033,-.062])}});
    // Small exit stencils, fuselage lap seams, drain and access covers.
    // The upper escape hatch interrupts the large lettering on the LH fuselage.
-   if(i<3)rect(upperExit-upperDeck.width/2,upperDeck.sill,upperDeck.width,upperDeck.height,ivory);
+   if(i<3||i===7)rect(upperExit-upperDeck.width/2,upperDeck.sill,upperDeck.width,upperDeck.height,ivory);
    for(const z of (i===4?(h<0?[ports[0]]:[]):ports)){
     const {sill,row}=mainDeck,print=i===1&&z<57?ink:'#f5f6f7';
     text('EXIT',z,row+.436,.193,.055,'#b93937');text('OPEN',z-.141,row+.276,.172,.047,print);
@@ -111,17 +180,25 @@ function repaint(i,res=8192){
    for(let y of [3.2,4.65,6.75,8.05])rect(0,y,74.22,.009,'rgba(38,54,69,.15)');
    for(let z of [7.12,7.39,17.45,42.67,54.35,56.13]){rect(z,4.28,.158,.126,'#8f999f');rect(z+.018,4.29,.12,.102,'#c7cdd2')}
   });
-  raster(fin[h],2048,1024,[56.8,8.6,20,11],h,tools=>{const {img,rect,flag,text,poly}=tools;
-   rect(55,8,25,13,[ivory,blue,ivory,jubilee,sfInk,'#0845ba',sunriseRed][i]);
+  raster(fin[h],2048,1024,[56.8,8.6,20,11],h,tools=>{const {cx,img,rect,flag,text,poly,center,star}=tools;
+   rect(55,8,25,13,[ivory,blue,ivory,jubilee,sfInk,'#0845ba',sunriseRed,ivory][i]);
    if(i===5)anaFin(h,tools);
    if(i===6)sunriseFin(h,tools);
    if(i===3)img('bird',69.98,13.56,4.36,4.36);
    if(i===4){sfRoundel(tools,70.45,13.54,2.62,true)}
    if(i===0)img('ph',69.91,13.49,4.39,5.06);
-   if(i===1)img('bird',69.98,13.56,4.36,4.36);
+   if(i===1){
+    // Keep dorsal fin fillet forward of the straight leading-edge sweep crisp white to match fuselage.
+    poly(ivory,[55,8],[lhLead(8),8],[lhLead(11.1),11.1],[55,11.1]);
+    img('bird',69.98,13.56,4.36,4.36);
+   }
    if(i===2){flag(70.61,13.89,4.2,true);text('UNITED STATES OF AMERICA',70.61,12.36,4.22,.216,'#111820','120px Georgia, serif')}
+   if(i===7){
+    wavingUsFlag(cx,center,star,h,69.55,13.88,4.92);
+    text('30000',65.35,9.95,1.38,.24,ink);
+   }
    rect(57,18.967,21,.015,'#a4adba');
   });
  }
- navyCap.color.set([ivory,blue,ivory,jubilee,sfInk,anaBlue,sunriseRed][i]);
+ navyCap.color.set([ivory,blue,ivory,jubilee,sfInk,anaBlue,sunriseRed,ivory][i]);
 }

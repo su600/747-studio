@@ -234,24 +234,60 @@ function addBody(parent,lacquer,rig=null,freighter=false){
       const a=PI*t,z=noseCutZ(a),[x,y]=section(z,a,.013);return [h*x,y,z];
     }),7);
   }
-  // Pitot probes, static ports and skin joints.
-  for(const [z,y] of [[3.53,5.02],[4.18,5.14],[5.54,4.55]]){
+  // Pitot probes, TAT probes, static ports and skin joints.
+  for(const [z,y] of [[3.53,5.02],[4.18,5.14],[5.54,4.55],[5.88,6.76]]){
    const host=noseVisor&&z<4.05?noseVisor:parent;
-   const p=skin(z,y,h,.02);oval(host,nickel,p,[.035,.089,.18]);line(host,metal,.026,[p,[p[0]+h*.18,y,z-.06],[p[0]+h*.22,y,z-.39]],9)}
+   const p=skin(z,y,h,.02);oval(host,nickel,p,[.032,.078,.16]);line(host,metal,.022,[p,[p[0]+h*.16,y,z-.05],[p[0]+h*.20,y,z-.35]],9)}
+  {
+   const zt=4.32,[xt,yt]=section(zt,.22,.015),pt=[h*xt,yt,zt];
+   oval(parent,metal,pt,[.024,.032,.09]);line(parent,dark,.014,[pt,[h*(xt+.03),yt+.065,zt-.11]],7);
+  }
   for(const z of [7.35,12.62,18.4,23.52,28.2,33.92,40,45.31,51.9,56.66,62.4,65.33,71.8]){
     // Do not draw the fuselage joint through the freighter cargo leaf.
     if(freighter&&h===-1&&z===51.9)continue;
     line(parent,materialJoint,.005,seq(88,t=>{const [x,y]=section(z,t*PI,.002);return [x*h,y,z]}));
   }
  }
+ // Flight-deck overhead crew emergency escape hatch & external rescue handle (aft of cockpit header).
+ {
+   const zc=6.72,hw=.27,hl=.30;
+   // Superellipse (n=5) keeps every straight edge densely sampled along the curved fuselage crown.
+   line(parent,seam,.010,seq(64,t=>{
+     const ang=t*tau,ca=Math.cos(ang),sa=Math.sin(ang);
+     const dx=hw*Math.sign(ca)*Math.pow(Math.abs(ca),.36);
+     const dz=hl*Math.sign(sa)*Math.pow(Math.abs(sa),.36),z=zc+dz;
+     let lo=0,hi=.35;
+     for(let k=0;k<16;k++){const m=(lo+hi)/2;if(section(z,m,0)[0]<Math.abs(dx))lo=m;else hi=m}
+     const [x,y]=section(z,(lo+hi)/2,.011);
+     return [dx<0?-x:x,y,z];
+   }),6);
+   const yLatch=cross(zc+.15,4);
+   oval(parent,metal,[0,yLatch+.012,zc+.15],[.068,.014,.046],12);
+   oval(parent,red,[0,yLatch+.018,zc+.15],[.046,.012,.024],10);
+ }
  // APU tail pipe & lip
  sheet(parent,metal,36,4,(u,v)=>[.69*Math.sin(u*tau)*(1-v*.27),8.04+.83*Math.cos(u*tau)*(1-v*.35),74.17+v*.21]);
  oval(parent,dark,[0,8.04,74.315],[.565,.595,.059]);
- for(const z of [12.1,28.6,45.9,55.2]){
-   const y=cross(z,4);oval(parent,paint,[0,y,z],[.089,.056,.32]);
-   sheet(parent,paint,8,6,(u,v)=>[(1-v*.63)*.039*Math.sin(u*tau),y+v*.44,z+v*.18+.16*Math.cos(u*tau)*(1-v*.53)]);
+ // Forward low-profile GPS/TCAS teardrop domes on upper-deck crown.
+ for(const z of freighter?[10.65]:[10.65,13.45]){
+   oval(parent,paint,[0,cross(z,4)-.01,z],[.095,.042,.22],18);
  }
- oval(parent,paint,[0,8.924,39.48],[.605,.296,1.11],42);
+ // Passenger 747-8I sculpted teardrop Ku/Ka-band SATCOM broadband radome & secondary aft antenna pod.
+ if(!freighter){
+   sheet(parent,paint,36,24,(u,v)=>{
+     const t=v,z=mix(36.92,39.62,t);
+     const env=Math.pow(Math.sin(PI*t),.68)*(1-.26*t);
+     const w=.64*env,h=.31*env*(1+.14*Math.cos(PI*t));
+     const a=u*tau,dx=w*Math.sin(a),baseY=cross(z,4)-.045-.035*(dx*dx);
+     return [dx,baseY+Math.max(0,h*Math.cos(a)),z];
+   });
+   oval(parent,paint,[0,cross(45.25,4)-.02,45.25],[.18,.095,.59],28);
+ }
+ // Swept dorsal VHF/ATC blade antennas on aft spine ahead of the vertical fin dorsal fillet.
+ for(const z of [48.85,56.15]){
+   const y=cross(z,4);oval(parent,paint,[0,y,z],[.082,.050,.30]);
+   sheet(parent,paint,8,6,(u,v)=>[(1-v*.63)*.036*Math.sin(u*tau),y+v*.42,z+v*.19+.15*Math.cos(u*tau)*(1-v*.53)]);
+ }
  for(let [y,z] of [[9.81,20.2],[1.826,32.42]]){if(freighter&&y>5)y=cross(z,4);oval(parent,metal,[0,y,z],[.135,.055,.16]);oval(parent,red,[0,y+(y>5?.049:-.049),z],[.093,.069,.093])}
 }
 // Front and side silhouettes cross-checked against photos 001963945 and

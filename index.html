@@ -318,7 +318,7 @@ THE SOFTWARE.
 <div id="attitude" role="group" aria-label="飞机姿态"><button data-direction="ArrowLeft" aria-label="左倾">←</button><button data-direction="ArrowUp" aria-label="低头">↑</button><button data-direction="ArrowRight" aria-label="右倾">→</button><button data-direction="ArrowDown" aria-label="抬头">↓</button><button id="level" title="俯仰 / 侧倾 · 点击回平（0）" aria-label="恢复水平"><svg class="reset-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 4v6h-6M3 20v-6h6M3.6 9a9 9 0 0 1 14.9-3.3L21 10M3 14l2.5 4.3A9 9 0 0 0 20.4 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
 <svg id="planeData" role="img" aria-label="747 尺寸与性能：波音公开数据" hidden></svg>
 <footer class="box" aria-label="快捷视角"><svg class="view-eye" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2 12Q6 5 12 5T22 12Q18 19 12 19T2 12Z"/><circle cx="12" cy="12" r="3.2"/></svg></footer><output>装配机体与环境…</output>
-<dialog><h2>747-8 · 航空摄影棚</h2><p>iPhone / iPad：在 Safari 点「分享 → 添加到主屏幕」，如有「作为网页 App 打开」请启用。首次联网打开并缓存后可离线使用。</p><p>方向键上排居中向上、下排为左/下/右；↑ 低头、↓ 抬头，← 左倾、→ 右倾。右上环形箭头回平。长按连续调整，松开保持。也可按 0 回平。跑道场景锁定水平。</p><p>左键拖动旋转，滚轮或双指开合缩放，右键拖动或双指同向滑动平移；切换双指手势前先松开，双击聚焦。按 M 打开动作，G 收放起落架，N 检查机鼻，B 看机腹，H 净屏，Esc 恢复。按 1–5 切换底栏视角，点击「全景」回到初始视角。</p><p>切至空中场景自动收轮，回到跑道自动放轮。场景为程序化布景，动作是外观演示，不代表真实飞行程序或时间。导出仅保存当前姿态，不含动画、场景与界面。</p><p>外形参考 <a href="https://www.boeing.com/commercial/airports/3-view" target="_blank">波音 747-8 Passenger 三视图</a>、D6-58326-3 Rev E 和实机照片，非原厂 CAD。全日空概念涂装参考 747-400D JA8966，汉莎百年涂装参考 D-ABYN，顺丰参考 B-2422 的 747-400F 配色，机体为 747-8F，总统专机使用蓝白概念涂装。航迹云为摄影特效，时段为模拟光照。标志归各权利人所有。</p><button id="glb">导出当前姿态 GLB</button> <button onclick="this.parentElement.close()">返回</button></dialog>
+<dialog><h2>747-8 · 航空摄影棚</h2><p>iPhone / iPad：在 Safari 点「分享 → 添加到主屏幕」，如有「作为网页 App 打开」请启用。首次联网打开并缓存后可离线使用。</p><p>方向键上排居中向上、下排为左/下/右；↑ 低头、↓ 抬头，← 左倾、→ 右倾。右上环形箭头回平。长按连续调整，松开保持。也可按 0 回平。跑道场景锁定水平。</p><p>左键拖动旋转，滚轮或双指开合缩放，右键拖动或双指同向滑动平移；切换双指手势前先松开，双击聚焦。按 M 打开动作，G 收放起落架，N 检查机鼻，B 看机腹，H 净屏，Esc 恢复。按 1–5 切换底栏视角，点击「全景」回到初始视角。</p><p>切至空中场景自动收轮，回到跑道自动放轮。场景为程序化布景，动作是外观演示，不代表真实飞行程序或时间。导出仅保存当前姿态，不含动画、场景与界面。</p><p>外形参考 <a href="https://www.boeing.com/commercial/airports/3-view" target="_blank">波音 747-8 Passenger 三视图</a>、D6-58326-3 Rev E 和实机照片，非原厂 CAD。全日空概念涂装参考 747-400D JA8966，汉莎百年涂装参考 D-ABYN，顺丰参考 B-2422 的 747-400F 配色，机体为 747-8F，总统专机提供经典蓝白（空军一号-旧）与 2026 红白金深蓝（空军一号-新）两版涂装。航迹云为摄影特效，时段为模拟光照。标志归各权利人所有。</p><button id="glb">导出当前姿态 GLB</button> <button onclick="this.parentElement.close()">返回</button></dialog>
 <script>window.onerror=m=>document.querySelector('output').textContent='加载失败：'+m</script>
 <script>
 console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
@@ -4620,24 +4620,60 @@ function addBody(parent,lacquer,rig=null,freighter=false){
       const a=PI*t,z=noseCutZ(a),[x,y]=section(z,a,.013);return [h*x,y,z];
     }),7);
   }
-  // Pitot probes, static ports and skin joints.
-  for(const [z,y] of [[3.53,5.02],[4.18,5.14],[5.54,4.55]]){
+  // Pitot probes, TAT probes, static ports and skin joints.
+  for(const [z,y] of [[3.53,5.02],[4.18,5.14],[5.54,4.55],[5.88,6.76]]){
    const host=noseVisor&&z<4.05?noseVisor:parent;
-   const p=skin(z,y,h,.02);oval(host,nickel,p,[.035,.089,.18]);line(host,metal,.026,[p,[p[0]+h*.18,y,z-.06],[p[0]+h*.22,y,z-.39]],9)}
+   const p=skin(z,y,h,.02);oval(host,nickel,p,[.032,.078,.16]);line(host,metal,.022,[p,[p[0]+h*.16,y,z-.05],[p[0]+h*.20,y,z-.35]],9)}
+  {
+   const zt=4.32,[xt,yt]=section(zt,.22,.015),pt=[h*xt,yt,zt];
+   oval(parent,metal,pt,[.024,.032,.09]);line(parent,dark,.014,[pt,[h*(xt+.03),yt+.065,zt-.11]],7);
+  }
   for(const z of [7.35,12.62,18.4,23.52,28.2,33.92,40,45.31,51.9,56.66,62.4,65.33,71.8]){
     // Do not draw the fuselage joint through the freighter cargo leaf.
     if(freighter&&h===-1&&z===51.9)continue;
     line(parent,materialJoint,.005,seq(88,t=>{const [x,y]=section(z,t*PI,.002);return [x*h,y,z]}));
   }
  }
+ // Flight-deck overhead crew emergency escape hatch & external rescue handle (aft of cockpit header).
+ {
+   const zc=6.72,hw=.27,hl=.30;
+   // Superellipse (n=5) keeps every straight edge densely sampled along the curved fuselage crown.
+   line(parent,seam,.010,seq(64,t=>{
+     const ang=t*tau,ca=Math.cos(ang),sa=Math.sin(ang);
+     const dx=hw*Math.sign(ca)*Math.pow(Math.abs(ca),.36);
+     const dz=hl*Math.sign(sa)*Math.pow(Math.abs(sa),.36),z=zc+dz;
+     let lo=0,hi=.35;
+     for(let k=0;k<16;k++){const m=(lo+hi)/2;if(section(z,m,0)[0]<Math.abs(dx))lo=m;else hi=m}
+     const [x,y]=section(z,(lo+hi)/2,.011);
+     return [dx<0?-x:x,y,z];
+   }),6);
+   const yLatch=cross(zc+.15,4);
+   oval(parent,metal,[0,yLatch+.012,zc+.15],[.068,.014,.046],12);
+   oval(parent,red,[0,yLatch+.018,zc+.15],[.046,.012,.024],10);
+ }
  // APU tail pipe & lip
  sheet(parent,metal,36,4,(u,v)=>[.69*Math.sin(u*tau)*(1-v*.27),8.04+.83*Math.cos(u*tau)*(1-v*.35),74.17+v*.21]);
  oval(parent,dark,[0,8.04,74.315],[.565,.595,.059]);
- for(const z of [12.1,28.6,45.9,55.2]){
-   const y=cross(z,4);oval(parent,paint,[0,y,z],[.089,.056,.32]);
-   sheet(parent,paint,8,6,(u,v)=>[(1-v*.63)*.039*Math.sin(u*tau),y+v*.44,z+v*.18+.16*Math.cos(u*tau)*(1-v*.53)]);
+ // Forward low-profile GPS/TCAS teardrop domes on upper-deck crown.
+ for(const z of freighter?[10.65]:[10.65,13.45]){
+   oval(parent,paint,[0,cross(z,4)-.01,z],[.095,.042,.22],18);
  }
- oval(parent,paint,[0,8.924,39.48],[.605,.296,1.11],42);
+ // Passenger 747-8I sculpted teardrop Ku/Ka-band SATCOM broadband radome & secondary aft antenna pod.
+ if(!freighter){
+   sheet(parent,paint,36,24,(u,v)=>{
+     const t=v,z=mix(36.92,39.62,t);
+     const env=Math.pow(Math.sin(PI*t),.68)*(1-.26*t);
+     const w=.64*env,h=.31*env*(1+.14*Math.cos(PI*t));
+     const a=u*tau,dx=w*Math.sin(a),baseY=cross(z,4)-.045-.035*(dx*dx);
+     return [dx,baseY+Math.max(0,h*Math.cos(a)),z];
+   });
+   oval(parent,paint,[0,cross(45.25,4)-.02,45.25],[.18,.095,.59],28);
+ }
+ // Swept dorsal VHF/ATC blade antennas on aft spine ahead of the vertical fin dorsal fillet.
+ for(const z of [48.85,56.15]){
+   const y=cross(z,4);oval(parent,paint,[0,y,z],[.082,.050,.30]);
+   sheet(parent,paint,8,6,(u,v)=>[(1-v*.63)*.036*Math.sin(u*tau),y+v*.42,z+v*.19+.15*Math.cos(u*tau)*(1-v*.53)]);
+ }
  for(let [y,z] of [[9.81,20.2],[1.826,32.42]]){if(freighter&&y>5)y=cross(z,4);oval(parent,metal,[0,y,z],[.135,.055,.16]);oval(parent,red,[0,y+(y>5?.049:-.049),z],[.093,.069,.093])}
 }
 // Front and side silhouettes cross-checked against photos 001963945 and
@@ -4764,6 +4800,12 @@ function addTail(g,finPaint,rig=null){
     });
     sheet(g,nickel,44,14,(u,v)=>foil(.45+10.55*u,.061*v*v,q,.008*q),h*q>0);
     line(g,seam,.012,seq(48,t=>foil(1.64+t*8.73,.677,q,.006*q)));
+    if(q>0){
+     // Dark charcoal stabilizer torsion-box NO-STEP outline on upper surface.
+     line(g,dark,.018,seq(36,t=>foil(mix(2.25,9.55,t),.245,1,.008)));
+     line(g,dark,.018,seq(36,t=>foil(mix(2.25,9.55,t),.632,1,.008)));
+     for(const xb of [2.25,9.55])line(g,dark,.018,seq(10,t=>foil(xb,mix(.245,.632,t),1,.008)));
+    }
     if(!rig){
      for(const f of [.693,.992])line(g,seam,.012,seq(48,t=>foil(1.64+t*8.73,f,q,.006*q)));
      for(const x of [2.15,6.47,10.35])line(g,seam,.013,seq(10,t=>foil(x,.68+.32*t,q,.009*q)));
@@ -4785,11 +4827,13 @@ function addTail(g,finPaint,rig=null){
       sheet(elev,seam,18,2,(u,v)=>foil(mix(xa,xb,u),.685,2*v-1),h>0);
       for(const [xEnd,rev] of [[xa,h<0],[xb,h>0]])
         sheet(elev,paint,2,16,(u,v)=>foil(xEnd,mix(.685,1,v),2*u-1),rev);
-      if(idx===1)for(const x of [8,9.2,10.28]){const p=foil(x,.99,1);line(elev,dark,.009,[p,[p[0],p[1],p[2]+.289]])}
+      if(idx===1)for(const [x,len] of [[9.60,.23],[9.94,.21],[10.26,.19]]){const p=foil(x,.994,1);line(elev,dark,.008,[p,[p[0],p[1],p[2]+len]])}
     });
    }else{
-    for(const x of [8,9.2,10.28]){const p=foil(x,.99,1);line(g,dark,.009,[p,[p[0],p[1],p[2]+.289]])}
+    for(const [x,len] of [[9.60,.23],[9.94,.21],[10.26,.19]]){const p=foil(x,.994,1);line(g,dark,.008,[p,[p[0],p[1],p[2]+len]])}
    }
+   // Fixed outer stabilizer tip static discharge wicks within the 76.25 m overall length envelope.
+   for(const [x,len] of [[10.44,.16],[10.60,.12]]){const p=foil(x,.994,1);line(g,dark,.008,[p,[p[0],p[1],p[2]+len]])}
    sheet(g,paint,1,32,(u,v)=>foil(11,v,u*2-1));
    oval(g,paint,[h*1.77,7.79,67.27],[.68,.58,4.8],36);
    oval(g,metal,[h*2.15,7.82,67],[.296,.401,3.45],30);
@@ -4927,7 +4971,7 @@ function addWings(K) {
     m.scale.set(sx, sy, sz);
     plane.add(m);
   }
-  function fairing(side, x, size, {start, end, moving = false}) {
+  function fairing(side, x, size, {start, end, moving = false, flap = true}) {
     const s = section(x), chord = s[1] - s[0];
     const z0 = s[0] + chord * start, z1 = s[0] + chord * end;
     const rings = 20, radial = 12, vertices = [], indices = [];
@@ -4953,7 +4997,7 @@ function addWings(K) {
       else indices.push(a, b, a + 1, b, b + 1, a + 1);
     }
     const pod = put(meshGeometry(vertices, indices), fairingMat);
-    pod.userData.flapFairing = moving ? 'tail' : 'fixed';
+    if (flap) pod.userData.flapFairing = moving ? 'tail' : 'fixed';
   }
 
   // Span stations from Boeing D6-58326-3 §2.2: one continuous inboard
@@ -4962,7 +5006,8 @@ function addWings(K) {
   // flap track fairings per wing (one inboard, three outboard).
   const inboardFlaps = [[3.50, 11.75]];
   const outboardFlaps = [[16.19, 24.60]];
-  const ailerons = [[11.90, 16.04], [24.76, 32.50]];
+  // Outboard low-speed aileron terminates inboard of the x=32.0 m raked-wingtip joint.
+  const ailerons = [[11.90, 16.04], [24.76, 30.65]];
   const trailing = [...inboardFlaps, ...outboardFlaps, ...ailerons];
   const cutChord = ([a]) => outboardFlaps.some(([start]) => start === a) ? .74 : .76;
   const tracks = [[7.55, 1.25], [17.6, 0.94], [21.7, 0.80], [24.2, 0.65]];
@@ -4977,8 +5022,16 @@ function addWings(K) {
   ];
   const slatBreaks = slatGroups.flatMap(([g]) => g);
   const slats = slatGroups.flatMap(([g, q1]) => g.slice(1).map((b, i) => [g[i] + 0.055, b - 0.055, q1]));
-  const spoilerBreaks = [4.25, 7.72, 11.19, 14.66, 18.13, 21.60, 25.05];
-  const spoilers = spoilerBreaks.slice(1).map((b, i) => [spoilerBreaks[i] + 0.06, b - 0.06]);
+  // 747-8 upper-wing spoilers: 2 inboard ground/speedbrake panels (outboard of the
+  // wing gear trunnion bay, inboard of the high-speed aileron) + clean wing-box gap
+  // ahead of the inboard aileron + 4 outboard flight spoilers ahead of the outer flap.
+  const spoilerGroups = [
+    [6.55, 9.10, 11.65],
+    [16.25, 18.32, 20.40, 22.47, 24.55]
+  ];
+  const spoilerWindows = spoilerGroups.map(g => [g[0], g[g.length - 1]]);
+  const spoilerBreaks = spoilerGroups.flat();
+  const spoilers = spoilerGroups.flatMap(g => g.slice(1).map((b, i) => [g[i] + 0.055, b - 0.055]));
 
   for (const side of [-1, 1]) {
     // Cosine spacing concentrates vertices around the rounded leading and
@@ -5016,8 +5069,7 @@ function addWings(K) {
         const wheelBay=sectionLayers.get(plane)?.rig&&(xs[i+1]<=3.1||buriedShoulder)&&Math.max(z0,z1)>34.0&&Math.min(z0,z1)<37.8;
         if (wheelBay || (!upper && inKrueger(x, q)) ||
             trailing.some(range => inRange(x, [range]) && q > cutChord(range)) ||
-            (upper && x > spoilerBreaks[0] && x < spoilerBreaks[spoilerBreaks.length - 1] &&
-              q > 0.505 && q < 0.735)) continue;
+            (upper && inRange(x, spoilerWindows) && q > 0.505 && q < 0.735)) continue;
         const a = i * stride + j, b = a + stride, c = a + 1, d = b + 1;
         if (forward) inds.push(a, c, b, b, c, d);
         else inds.push(a, b, c, b, d, c);
@@ -5113,16 +5165,18 @@ function addWings(K) {
         recess.grid(za, zb, 0.015, q1, kruegerRoof, false);
         recess.rim(za, zb, 0.015, q1, kruegerRoof, bottom);
         recess.finish(lining);
-        // Bare-metal heated D-nose anti-ice strip ahead of the fixed upper skin.
-        patch(side, za, zb, 0, 0.045, doubleMetal, true, 0.0015, Math.ceil((zb - za) / 0.5), 5, false);
-        patch(side, za, zb, 0, 0.015, doubleMetal, false, 0.0015, Math.ceil((zb - za) / 0.5), 2, false);
       }
-      for(let j=0;j<6;j++){
-        const bed=builder(),a=spoilerBreaks[j],b=spoilerBreaks[j+1];
-        bed.grid(a,b,.505,.735,pocketFloor,true);
-        bed.rim(a,b,.505,.735,top,pocketFloor);bed.finish(lining);
-        for(const t of [.12,.88]){
-          const x=a+t*(b-a);rod(below(.058)(x,.52),below(.058)(x,.716),.02,doubleMetal);
+      // Continuous bare-metal leading-edge erosion & anti-ice cap from root to raked wingtip apex.
+      for (const [za, zb] of [[3.10, 34.18]]) {
+        patch(side, za, zb, 0, 0.046, doubleMetal, true, 0.0016, Math.ceil((zb - za) / 0.45), 5, false);
+        patch(side, za, zb, 0, 0.015, doubleMetal, false, 0.0016, Math.ceil((zb - za) / 0.45), 2, false);
+      }
+      for (const g of spoilerGroups) for (let j = 0; j < g.length - 1; j++) {
+        const bed = builder(), a = g[j], b = g[j + 1];
+        bed.grid(a, b, .505, .735, pocketFloor, true);
+        bed.rim(a, b, .505, .735, top, pocketFloor); bed.finish(lining);
+        for (const t of [.12, .88]) {
+          const x = a + t * (b - a); rod(below(.058)(x, .52), below(.058)(x, .716), .02, doubleMetal);
         }
       }
 
@@ -5200,13 +5254,8 @@ function addWings(K) {
           }
         }
       });
-      const wicks = [14.2, 16.8, 19.4, 21.8, 24.0, 26.0, 27.8, 29.4, 30.8, 32.0];
-      function addWicks(a, b) {
-        for (const x of wicks) if (x > a && x < b) {
-          const p = point(side, x, 0.996, true, 0.006);
-          rod(p, [p[0] + side * 0.10, p[1] + 0.015, p[2] + 0.45], 0.012, wickMat);
-        }
-      }
+      // Static discharge wicks sit only along the fixed outer wing & raked wingtip on the 747-8.
+      function addWicks() {}
       function flapPanel(window, i, inner) {
         const [left, right] = window, a = left + 0.055, b = right - 0.055;
         const leading = inner ? .765 : .745;
@@ -5265,12 +5314,15 @@ function addWings(K) {
           K.pivot(group, center, axis, droop + side * 0.30 * t);
         }, () => { volume(a, b, 0.765, 1, bottom, doubleControl); addWicks(a, b); });
       });
+      const spoilerLift = (state, idx) => {
+        const roll = idx >= 2 ? Math.max(0, -side * Math.max(-1, Math.min(1, state.aileron || 0))) * 0.38 : 0;
+        return Math.min(1, progress(state.spoilers) + roll);
+      };
       spoilers.forEach(([a, b], i) => {
         hingeFittings(a, b, 0.505, 0.045);
         const [center, axis] = hinge(a, b, 0.51);
         moving(`spoiler-${side}-${i}`, (group, state) => {
-          const t = progress(state.spoilers);
-          K.pivot(group, center, axis, -0.72 * t);
+          K.pivot(group, center, axis, -0.72 * spoilerLift(state, i));
         }, () => {
           const lid=builder(),back=builder();
           lid.grid(a,b,.51,.73,top,true);lid.finish(doubleControl);
@@ -5286,7 +5338,7 @@ function addWings(K) {
           const x=(a+b)/2,base=below(.071)(x,.69),pin=below(.044)(x,.61);
           const pose=new THREE.Group(),origin=new THREE.Vector3(...base),Z=new THREE.Vector3(0,0,1);
           moving(`jack-${side}-${i}`,(node,state)=>{
-            K.pivot(pose,center,axis,-.72*progress(state.spoilers));
+            K.pivot(pose,center,axis,-.72*spoilerLift(state,i));
             const dir=new THREE.Vector3(...pin).applyQuaternion(pose.quaternion).add(pose.position).sub(origin);
             node.position.copy(origin);node.scale.z=dir.length();node.quaternion.setFromUnitVectors(Z,dir.normalize());
           },()=>{rod([0,0,0],[0,0,.46],.052,edgeTrim);rod([0,0,.46],[0,0,1],.031,doubleMetal)});
@@ -5299,8 +5351,11 @@ function addWings(K) {
       ribStroke(side, x, 0.16, 0.46, 0.012, fineSeam, true, 0.012);
       ribStroke(side, x + 0.33, 0.19, x<6.38?.61:.69, 0.012, fineSeam, false, 0.012);
     }
-    spanStroke(side, 3.35, 32.3, 0.285, 0.285, 0.011, fineSeam, true, 0.012);
+    spanStroke(side, 3.35, 32.0, 0.285, 0.285, 0.011, fineSeam, true, 0.012);
     spanStroke(side, 3.35, 31.7, 0.40, 0.40, 0.010, fineSeam, false, 0.012);
+    // Streamwise structural splice at x=32.00 m separating the outer wing and composite raked wingtip.
+    ribStroke(side, 32.00, 0.048, 0.996, 0.022, seam, true, 0.013);
+    ribStroke(side, 32.00, 0.020, 0.996, 0.020, seam, false, 0.013);
     for (const x of [8.8, 13.5, 18.2, 22.9, 27.4]) {
       const a = x, b = x + 0.65;
       outline(side, a, b, 0.32, 0.39, fineSeam, 0.014);
@@ -5309,27 +5364,70 @@ function addWings(K) {
       ellipsoid(p[0], p[1], p[2], 0.035, 0.006, 0.035, seam);
     }
 
-    // Black walk limits at the inboard wing and a dashed evacuation guide.
-    spanStroke(side, 3.35, 11.0, 0.29, 0.29, 0.045, walkway, true, 0.028);
-    for (let x = 3.65; x < 11.8; x += 0.82)
-      spanStroke(side, x, Math.min(x + 0.45, 11.8), 0.445, 0.445, 0.055, escape, true, 0.030);
-    for (const x of [6.1, 9.2, 11.4]) {
-      spanStroke(side, x - 0.30, x, 0.425, 0.445, 0.048, escape, true, 0.031);
-      spanStroke(side, x - 0.30, x, 0.465, 0.445, 0.048, escape, true, 0.031);
+    // Authentic 747-8 dark charcoal overwing NO-STEP torsion-box boundary (closing at x=30.35 m)
+    // plus the inboard wing-root overwing walkway box inboard of Spoiler #1.
+    for (const [xa, xb] of [[3.32, 12.55], [13.15, 20.35], [20.95, 26.55], [27.15, 30.35]]) {
+      spanStroke(side, xa, xb, 0.215, 0.215, 0.042, walkway, true, 0.024);
+      spanStroke(side, xa, xb, 0.482, 0.482, 0.042, walkway, true, 0.024);
     }
-    // Thin discharge wicks project aft from the trailing edge, not winglets.
-    for (const x of [14.2, 16.8, 19.4, 21.8, 24.0, 26.0, 27.8, 29.4, 30.8, 32.0, 33.0]) {
-      if (inRange(x, trailing)) continue;
-      const p = point(side, x, 0.996, true, 0.006);
-      rod([p[0], p[1], p[2]], [p[0] + side * 0.10, p[1] + 0.015, p[2] + 0.45], 0.012, wickMat);
+    for (const xm of [12.85, 20.65, 26.85]) {
+      spanStroke(side, xm - 0.18, xm + 0.18, 0.215, 0.215, 0.022, seam, true, 0.024);
+      spanStroke(side, xm - 0.18, xm + 0.18, 0.482, 0.482, 0.022, seam, true, 0.024);
     }
-    // Physical lenses remain in the model; the viewer draws steady position halos.
-    let p = point(side, 34.08, 0.045, true, 0.012);
-    ellipsoid(p[0], p[1], p[2], 0.105, 0.058, 0.16, side < 0 ? redLamp : greenLamp);
-    K.positionLamp?.(plane,[p[0]+side*.07,p[1]+.045,p[2]-.10],side,false);
-    p = point(side, 34.08, 0.94, true, 0.01);
-    ellipsoid(p[0], p[1], p[2], 0.075, 0.042, 0.075, whiteLamp);
-    K.positionLamp?.(plane,[p[0]+side*.045,p[1]+.036,p[2]+.065],side,true);
+    ribStroke(side, 30.35, 0.215, 0.482, 0.042, walkway, true, 0.024);
+    spanStroke(side, 3.32, 6.32, 0.730, 0.730, 0.038, walkway, true, 0.024);
+    ribStroke(side, 6.32, 0.482, 0.730, 0.038, walkway, true, 0.024);
+
+    // 747-8 Fuel Jettison Nozzle & Fairing just outboard of the low-speed aileron (|x|=30.88 m).
+    fairing(side, 30.88, 0.28, { start: 0.78, end: 1.01, flap: false });
+    {
+      const pTop = point(side, 30.88, 0.96, true, 0), pBot = point(side, 30.88, 0.96, false, 0);
+      const cy = (pTop[1] + pBot[1]) * 0.5 - 0.012, z0 = pTop[2];
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.035, 0.52, 12, 1), metal);
+      mast.rotation.x = Math.PI / 2;
+      mast.position.set(side * 30.88, cy, z0 + 0.24);
+      mast.castShadow = true;
+      plane.add(mast);
+      const shroud = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.056, 0.34, 12, 1), fairingMat);
+      shroud.rotation.x = Math.PI / 2;
+      shroud.position.set(side * 30.88, cy + 0.004, z0 - 0.04);
+      shroud.scale.set(1.15, 1, 0.78);
+      plane.add(shroud);
+      ellipsoid(side * 30.88, cy, z0 + 0.50, 0.024, 0.024, 0.010, wickMat);
+    }
+
+    // Streamwise trailing-edge static discharge wicks along the outer wing & raked wingtip,
+    // staying strictly within the 68.40 m certified wingspan envelope.
+    for (const [x, len] of [[31.12, 0.40], [31.42, 0.40], [31.72, 0.39], [32.04, 0.38], [32.36, 0.37],
+        [32.68, 0.35], [33.00, 0.34], [33.32, 0.32], [33.64, 0.30], [33.92, 0.27], [34.12, 0.24], [34.18, 0.20]]) {
+      const p = point(side, x, 0.996, true, 0.004);
+      rod(p, [p[0], p[1] + 0.005, p[2] + len], 0.010, wickMat);
+    }
+
+    // 747-8 recessed navigation + strobe light bay midway along the raked wingtip leading edge (|x|=33.02 m),
+    // aligned to the 62° leading-edge sweep, with the aft white position light at the trailing tip corner.
+    patch(side, 32.82, 33.26, 0.003, 0.052, seam, true, 0.0025, 6, 3, false);
+    const sweepYaw = side * 0.478;
+    let p = point(side, 32.98, 0.022, true, 0.003);
+    {
+      const navMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), side < 0 ? redLamp : greenLamp);
+      navMesh.position.set(p[0], p[1], p[2]);
+      navMesh.rotation.y = sweepYaw;
+      navMesh.scale.set(0.036, 0.028, 0.135);
+      plane.add(navMesh);
+    }
+    K.positionLamp?.(plane, [p[0] + side * .045, p[1] + .030, p[2] - .05], side, false);
+    const pStrobe = point(side, 33.15, 0.024, true, 0.003);
+    {
+      const strMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), whiteLamp);
+      strMesh.position.set(pStrobe[0], pStrobe[1], pStrobe[2]);
+      strMesh.rotation.y = sweepYaw;
+      strMesh.scale.set(0.028, 0.024, 0.085);
+      plane.add(strMesh);
+    }
+    p = point(side, 34.08, 0.94, true, 0.009);
+    ellipsoid(p[0], p[1], p[2], 0.068, 0.038, 0.072, whiteLamp);
+    K.positionLamp?.(plane, [p[0] + side * .045, p[1] + .034, p[2] + .065], side, true);
   }
 }
 
@@ -5891,6 +5989,46 @@ function addEngines(K) {
       });
     }
     lines.mesh(seamMat); aftLines.mesh(seamMat); rivets.mesh(fastenerMat);
+
+    // GEnx-2B67 inboard upper-fan-cowl aerodynamic chine (vortex-generator strake),
+    // mounted as a closed airfoil blade on the fixed forward cowl ahead of the z=2.35 m split.
+    {
+      const aChine = side > 0 ? Math.PI - 0.63 : 0.63;
+      const chineBody = builder(), chineLip = builder();
+      const chineSpan = u => u < 0.30 ? Math.pow(u / 0.30, 0.75)
+        : u > 0.78 ? Math.pow((1 - u) / 0.22, 0.82) : 1 - 0.05 * (u - 0.30) / 0.48;
+      const chineWrap = (u, w) => {
+        const s = Math.sin(Math.PI * w), sideSign = Math.cos(Math.PI * w);
+        const z0 = 0.56 + 0.36 * s, z1 = 2.06 - 0.22 * s;
+        const z = z0 + (z1 - z0) * u;
+        const h = 0.31 * s * chineSpan(u);
+        const r = bodyRadius(z) - 0.012 + h;
+        const thick = 0.032 * (1 - 0.84 * s) * Math.sin(Math.PI * Math.pow(u, 0.68));
+        return pt(r, aChine + sideSign * thick / r, z);
+      };
+      chineLip.patch(8, 16, (u, v) => chineWrap(0.18 * u, v), side < 0);
+      chineBody.patch(18, 16, (u, v) => chineWrap(0.18 + 0.82 * u, v), side < 0);
+      chineBody.mesh(paint);
+      chineLip.mesh(metal);
+    }
+
+    // Upper-outboard translating-sleeve pressure-relief / breather port bezel & orifice.
+    {
+      const aPort = side > 0 ? 0.64 : Math.PI - 0.64, zc = 3.08;
+      const bezel = builder(sleeve), bore = builder(sleeve);
+      bezel.patch(3, 20, (u, v) => {
+        const ang = TAU * v, rad = 0.038 + 0.048 * u;
+        const z = zc + rad * Math.cos(ang), r = bodyRadius(z) + 0.005;
+        return pt(r, aPort + rad * Math.sin(ang) / r, z);
+      });
+      bore.patch(2, 18, (u, v) => {
+        const ang = TAU * v, rad = 0.038 * u;
+        const z = zc + rad * Math.cos(ang), r = bodyRadius(z) + 0.006;
+        return pt(r, aPort + rad * Math.sin(ang) / r, z);
+      });
+      bezel.mesh(metal);
+      bore.mesh(voidMat);
+    }
 
     // Logos and stencils on the outboard and inboard sides. Orient each for a
     // viewer looking at that side; the patch is wrapped to the local cowl radius.
@@ -6694,15 +6832,63 @@ function paintMicrotexture(){
 }
 const microtexture=paintMicrotexture();
 for(const m of Object.values(shell)){m.roughnessMap=microtexture;m.roughness=.264}
+function af1Seal(cx,star,blue,outerRim=false){
+ if(outerRim){cx.beginPath();cx.arc(0,0,.86,0,tau);cx.fillStyle='#f4f5f7';cx.fill()}
+ for(let [r,color] of [[.814,'#b69b55'],[.755,'#132841'],[.562,'#e6d493'],[.53,'#2a4161']]){cx.beginPath();cx.arc(0,0,r,0,tau);cx.fillStyle=color;cx.fill()}
+ cx.fillStyle='#f1dc9e';for(let j=0;j<36;j++)star(.66*Math.cos(j*tau/36),.66*Math.sin(j*tau/36),.035);
+ cx.beginPath();for(const [x,y] of [[-.495,-.21],[-.14,-.11],[0,-.26],[.14,-.11],[.495,-.21],[.31,.04],[.12,.11],[.2,.37],[0,.29],[-.2,.37],[-.12,.11],[-.31,.04]])cx.lineTo(x,y);cx.closePath();cx.fillStyle='#c4a25b';cx.fill();
+ cx.fillStyle='white';cx.fillRect(-.121,-.08,.242,.225);cx.fillStyle='#b72f37';for(let j=-2;j<=2;j++)cx.fillRect(j*.047,-.02,.024,.16);cx.fillStyle=blue;cx.fillRect(-.124,-.092,.25,.074);
+}
+function usafRoundel(cx,star,r){
+ const bw=r*1.82,bh=r*.54,sh=bh/3,rim=r*.085;
+ cx.fillStyle='#0c234b';cx.fillRect(-bw-rim,-bh/2-rim,2*(bw+rim),bh+2*rim);
+ cx.beginPath();cx.arc(0,0,r+rim,0,tau);cx.fill();
+ cx.fillStyle='#f8f9fa';cx.fillRect(-bw,-bh/2,2*bw,bh);
+ cx.fillStyle='#b51d29';cx.fillRect(-bw,-sh/2,2*bw,sh);
+ cx.beginPath();cx.arc(0,0,r,0,tau);cx.fillStyle='#0c234b';cx.fill();
+ cx.fillStyle='#f8f9fa';star(0,0,r*.94);
+}
+function wavingUsFlag(cx,center,star,side,z,y,d){
+ center(z,y,()=>{
+  cx.scale(-side,1);
+  const a=d*.535,N=64;
+  const pt=(u,v)=>[
+   (u-.5)*d+(.5-v)*d*.23+.018*d*Math.sin(u*PI*2.1),
+   (v-.5)*a+a*(.088*Math.sin(u*PI*2.32-.38+v*.28)-.042*u)
+  ];
+  const ribbon=(u0,u1,v0,v1,col)=>{
+   cx.beginPath();
+   for(let k=0;k<=N;k++){const [px,py]=pt(mix(u0,u1,k/N),v0);k?cx.lineTo(px,py):cx.moveTo(px,py)}
+   for(let k=N;k>=0;k--){const [px,py]=pt(mix(u0,u1,k/N),v1);cx.lineTo(px,py)}
+   cx.closePath();cx.fillStyle=col;cx.fill();
+  };
+  for(let s=0;s<13;s++)ribbon(0,1,s/13,(s+1)/13+.004,s%2?'#f7f6ee':'#b31e2e');
+  ribbon(0,.415,0,7/13,'#13294d');
+  cx.fillStyle='#f9f9fb';
+  for(let r=0;r<9;r++){
+   const cols=r%2?5:6;
+   for(let c=0;c<cols;c++){
+    const u=.036+c*.066+(r%2)*.033,v=.056+r*.0535,[px,py]=pt(u,v),[qx,qy]=pt(u+.01,v);
+    cx.save();cx.translate(px,py);cx.rotate(Math.atan2(qy-py,qx-px));star(0,0,a*.030);cx.restore();
+   }
+  }
+  for(let k=0;k<N;k++){
+   const u0=k/N,u1=(k+1)/N,slope=Math.cos(u0*PI*2.32-.38);
+   if(Math.abs(slope)<.12)continue;
+   ribbon(u0,u1,0,1,slope>0?`rgba(8,16,34,${(.085*slope).toFixed(3)})`:`rgba(255,255,255,${(-.065*slope).toFixed(3)})`);
+  }
+ });
+}
 function repaint(i,res=8192){
- makeKeelTexture(i===3);ventralPaint.color.set(['#d2d7dd','#f8f9fa','#82b6d2','#fff',sfInk,anaBelly,sunriseBelly][i]).multiply(paint.color);
+ const af1Navy='#0b1d3a',af1Red='#b51d29',af1Gold='#cca44b',lhLead=y=>63.18+1.1732*(y-11.1);
+ makeKeelTexture(i===3);ventralPaint.color.set(['#d2d7dd','#f8f9fa','#82b6d2','#fff',sfInk,anaBelly,sunriseBelly,af1Navy][i]).multiply(paint.color);
  cowling.color.set(i===4?'#1c2028':i===2?'#1c496b':'#f4f6f8');
- blankPanel.color.set([0x152a56,0xeff1f2,0x1c496b,0xe7ebf0,0xffffff,0x174395,0xf8f9fa][i]);
- blankSeal.color.set([0x334979,0xbac0c8,0x315a74,0xb7c0cc,0xb7c0cc,0x778db6,0xb7c0cc][i]);
+ blankPanel.color.set([0x152a56,0xeff1f2,0x1c496b,0xe7ebf0,0xffffff,0x174395,0xf8f9fa,0xb51d29][i]);
+ blankSeal.color.set([0x334979,0xbac0c8,0x315a74,0xb7c0cc,0xb7c0cc,0x778db6,0xb7c0cc,0x8f1c26][i]);
  const ink='#111c34',blue='#061635',ivory='#f8f9fa',reg=['B-2485','D-ABYA','VC-25B'][i];
  for(const h of [-1,1]){
   raster(gearLabels[h],512,192,[0,0,1,1],h,({rect,text})=>{
-   rect(0,0,1,1,i===3?jubilee:ivory);text(['2485','YA','USA','YN','SF','ANA','6067'][i],.5,.5,.69,.62,i===3?jubileeWhite:ink)
+   rect(0,0,1,1,i===3?jubilee:i===7?af1Navy:ivory);text(['2485','YA','USA','YN','SF','ANA','6067','30000'][i],.5,.5,.69,.62,i===3||i===7?jubileeWhite:ink)
   });
   raster(shell[h],res,res/8,[0,1,74.22,9.8],h,tools=>{const {cx,img,rect,text,poly,flag,center,star}=tools;
    rect(-1,0,80,12,ivory);
@@ -6725,9 +6911,12 @@ function repaint(i,res=8192){
     }
     text(reg,57.22,6.94,2.37,.38,ink);text('BOEING 747-8',62.86,6.01,2.82,.227,'white','italic bold 120px Arial');
    }else if(i===1){
-    poly(blue,[52.56,1],[57.59,5.85],[61.46,9.25],[69.86,10],[72.9,7.06],[70.1,4.3],[64.84,1]);
-    // 2018 Lufthansa redesign (D-ABYA): pure wordmark between decks + small Door 1 welcome crane.
-    img('lh',15.65,7.14,7.90,1.04);
+    // Align fuselage dark-blue wrap seamlessly with fin leading sweep & rudder trailing root [72.66, 9.04].
+    poly(blue,[lhLead(0),0],[lhLead(10.2),10.2],[72.78,10.2],[72.66,9.04],[72.56,7.80],[72.32,6.00],[72.10,0]);
+    // 2018 Lufthansa redesign (D-ABYA): wordmark centered so "th" sits beneath the 15.37 m upper exit,
+    // Star Alliance emblem aft of cockpit, and small Door 1 welcome crane.
+    img('lh',16.05,7.16,8.48,1.09);
+    star(8.32,8.58,.28);text('STAR ALLIANCE',8.32,8.34,.82,.068,ink);
     center(8.62,6.18,()=>{
      const icon=document.createElement('canvas');icon.width=icon.height=256;
      const pen=icon.getContext('2d');pen.drawImage(images.bird,0,0,256,256);
@@ -6742,20 +6931,38 @@ function repaint(i,res=8192){
    else if(i===4)sfCargo(h,tools);
    else if(i===5)anaBody(h,tools);
    else if(i===6)sunriseBody(h,tools);
-   else{
+   else if(i===7){
+    // Official 2026 USAF Executive Airlift VC-25B livery: white upper hull, crimson window
+    // cheatline, crisp white hairline + metallic gold stripe, and dark-navy lower hull.
+    const bandCurve=(dyTop,dyBot)=>{
+     cx.beginPath();
+     cx.moveTo(-.2,5.30+dyTop);cx.bezierCurveTo(.7,5.56+dyTop,2.3,5.66+dyTop,4.8,5.66+dyTop);
+     cx.lineTo(57.8,5.66+dyTop);cx.bezierCurveTo(63.8,5.70+dyTop,69.4,6.46+dyTop*.8,74.35,7.46+dyTop*.42);
+     if(dyBot===null){cx.lineTo(74.35,0);cx.lineTo(-.2,0)}
+     else{
+      cx.lineTo(74.35,7.46+dyBot*.42);cx.bezierCurveTo(69.4,6.46+dyBot*.8,63.8,5.70+dyBot,57.8,5.66+dyBot);
+      cx.lineTo(4.8,5.66+dyBot);cx.bezierCurveTo(2.3,5.66+dyBot,.7,5.56+dyBot,-.2,5.30+dyBot);
+     }
+     cx.closePath();
+    };
+    bandCurve(-.165,null);cx.fillStyle=af1Navy;cx.fill();
+    bandCurve(-.052,-.168);cx.fillStyle=af1Gold;cx.fill();
+    bandCurve(.605,0);cx.fillStyle=af1Red;cx.fill();
+    text('UNITED STATES  OF  AMERICA',31.35,7.35,29.2,.98,'#101b30','120px Georgia, serif');
+    center(16.35,4.60,()=>af1Seal(cx,star,blue,true));
+    center(62.15,6.88,()=>usafRoundel(cx,star,.39));
+   }else{
     // Public March 2023 blue/white VC-25B design, applied to the passenger shell.
     rect(0,0,78,5.64,'#82b6d2');rect(0,5.56,78,.8,'#1c496b');rect(0,6.36,78,.084,'#caa658');
     cx.beginPath();cx.moveTo(-.1,6.33);cx.lineTo(-.1,9.65);cx.lineTo(5.3,9.16);cx.bezierCurveTo(8.9,9.2,6.1,6.38,14.2,6.36);cx.closePath();cx.fillStyle='#1c496b';cx.fill();
     poly('#1c496b',[0,3.1],[6.8,3.92],[19,4.75],[34,5.33],[55,5.61],[77,5.61],[77,6.04],[0,6.04]);
     text('UNITED STATES  OF  AMERICA',30.94,7.36,30.4,1.085,'#171d25','120px Georgia, serif');
-    center(11.64,7.32,()=>{for(let [r,color] of [[.814,'#b69b55'],[.755,'#132841'],[.562,'#e6d493'],[.53,'#2a4161']]){cx.beginPath();cx.arc(0,0,r,0,tau);cx.fillStyle=color;cx.fill()}
-     cx.fillStyle='#f1dc9e';for(let j=0;j<36;j++)star(.66*Math.cos(j*tau/36),.66*Math.sin(j*tau/36),.035);
-     poly('#c4a25b',[-.495,-.21],[-.14,-.11],[0,-.26],[.14,-.11],[.495,-.21],[.31,.04],[.12,.11],[.2,.37],[0,.29],[-.2,.37],[-.12,.11],[-.31,.04]);rect(-.121,-.08,.242,.225,'white');for(let j=-2;j<=2;j++)rect(j*.047,-.02,.024,.16,'#b72f37');rect(-.124,-.092,.25,.074,blue)});
+    center(11.64,7.32,()=>af1Seal(cx,star,blue,false));
    }
    if(i<2||i===5)center(7.93,8.58,()=>{for(let j=0;j<5;j++){cx.rotate(tau/5);poly('#252932',[0,-.437],[-.146,-.195],[.135,-.25]);poly('#768393',[-.146,-.195],[.135,-.25],[.033,-.062])}});
    // Small exit stencils, fuselage lap seams, drain and access covers.
    // The upper escape hatch interrupts the large lettering on the LH fuselage.
-   if(i<3)rect(upperExit-upperDeck.width/2,upperDeck.sill,upperDeck.width,upperDeck.height,ivory);
+   if(i<3||i===7)rect(upperExit-upperDeck.width/2,upperDeck.sill,upperDeck.width,upperDeck.height,ivory);
    for(const z of (i===4?(h<0?[ports[0]]:[]):ports)){
     const {sill,row}=mainDeck,print=i===1&&z<57?ink:'#f5f6f7';
     text('EXIT',z,row+.436,.193,.055,'#b93937');text('OPEN',z-.141,row+.276,.172,.047,print);
@@ -6766,19 +6973,27 @@ function repaint(i,res=8192){
    for(let y of [3.2,4.65,6.75,8.05])rect(0,y,74.22,.009,'rgba(38,54,69,.15)');
    for(let z of [7.12,7.39,17.45,42.67,54.35,56.13]){rect(z,4.28,.158,.126,'#8f999f');rect(z+.018,4.29,.12,.102,'#c7cdd2')}
   });
-  raster(fin[h],2048,1024,[56.8,8.6,20,11],h,tools=>{const {img,rect,flag,text,poly}=tools;
-   rect(55,8,25,13,[ivory,blue,ivory,jubilee,sfInk,'#0845ba',sunriseRed][i]);
+  raster(fin[h],2048,1024,[56.8,8.6,20,11],h,tools=>{const {cx,img,rect,flag,text,poly,center,star}=tools;
+   rect(55,8,25,13,[ivory,blue,ivory,jubilee,sfInk,'#0845ba',sunriseRed,ivory][i]);
    if(i===5)anaFin(h,tools);
    if(i===6)sunriseFin(h,tools);
    if(i===3)img('bird',69.98,13.56,4.36,4.36);
    if(i===4){sfRoundel(tools,70.45,13.54,2.62,true)}
    if(i===0)img('ph',69.91,13.49,4.39,5.06);
-   if(i===1)img('bird',69.98,13.56,4.36,4.36);
+   if(i===1){
+    // Keep dorsal fin fillet forward of the straight leading-edge sweep crisp white to match fuselage.
+    poly(ivory,[55,8],[lhLead(8),8],[lhLead(11.1),11.1],[55,11.1]);
+    img('bird',69.98,13.56,4.36,4.36);
+   }
    if(i===2){flag(70.61,13.89,4.2,true);text('UNITED STATES OF AMERICA',70.61,12.36,4.22,.216,'#111820','120px Georgia, serif')}
+   if(i===7){
+    wavingUsFlag(cx,center,star,h,69.55,13.88,4.92);
+    text('30000',65.35,9.95,1.38,.24,ink);
+   }
    rect(57,18.967,21,.015,'#a4adba');
   });
  }
- navyCap.color.set([ivory,blue,ivory,jubilee,sfInk,anaBlue,sunriseRed][i]);
+ navyCap.color.set([ivory,blue,ivory,jubilee,sfInk,anaBlue,sunriseRed,ivory][i]);
 }
 
 </script><script>
@@ -7528,8 +7743,8 @@ function setPaint(i){
   aircraft.clear();stance.open.clear();stance.closed.clear();aircraft.add(stance.open,stance.closed);
   assemble(i===4);r.pose(motion.s);gearShading(stance.closed.visible);
  }
- activePaint=i;$('#brandName').textContent=brandNames[i];$('#brandToggle img').src=brandLogos[i];document.body.classList.toggle('freight',i===4);all('.brand-option').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));$('#brandOptions').hidden=true;$('#brandToggle').setAttribute('aria-expanded','false');
- repaint(i,Math.min(8192,renderer.capabilities.maxTextureSize));$('#caption b').innerText=['AIR CHINA   /   B-2485','LUFTHANSA   /   D-ABYA','VC-25B   /   2023 蓝白构想','LUFTHANSA 100   /   D-ABYN','SF AIRLINES   /   747-8F · B-2422 配色','ANA   /   747-8I 概念涂装','BOEING   /   747-8I · SUNRISE'][i];invalidate()}
+ activePaint=i;$('#brandName').textContent=brandNames[i];$('#brandToggle img').src=brandLogos[i];document.body.classList.toggle('freight',i===4);all('.brand-option').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.paint)===i)));$('#brandOptions').hidden=true;$('#brandToggle').setAttribute('aria-expanded','false');
+ repaint(i,Math.min(8192,renderer.capabilities.maxTextureSize));$('#caption b').innerText=['AIR CHINA   /   B-2485','LUFTHANSA   /   D-ABYA','AIR FORCE ONE   /   VC-25B · 旧版蓝白','LUFTHANSA 100   /   D-ABYN','SF AIRLINES   /   747-8F · B-2422 配色','ANA   /   747-8I 概念涂装','BOEING   /   747-8I · SUNRISE','AIR FORCE ONE   /   VC-25B · 2026 新涂装'][i];invalidate()}
 const positionLamps=[],lampView=new T.Vector3(),lampRotation=new T.Quaternion();
 let lampGlow;
 function positionLamp(parent,p,side,aft){
@@ -7681,7 +7896,7 @@ async function exportModel(){
  finally{baked.forEach(g=>g.dispose())}
 }
 const TExporter=window.GLTFExporter;
-$('#glb').onclick=async function(){motion.lock(true);this.disabled=true;this.textContent='正在打包…';try{const bytes=await exportModel();download(new Blob([bytes],{type:'model/gltf-binary'}),['B-2485','D-ABYA','Blue-concept','D-ABYN','SF-747-8F-concept','ANA-747-8I-concept','Boeing-747-8I-Sunrise'][activePaint]+(stance.closed.visible?'-gear-up':'')+'.glb')}catch(e){alert(e.message)}finally{motion.lock(false);this.disabled=false;this.textContent='导出当前姿态 GLB'}};
+$('#glb').onclick=async function(){motion.lock(true);this.disabled=true;this.textContent='正在打包…';try{const bytes=await exportModel();download(new Blob([bytes],{type:'model/gltf-binary'}),['B-2485','D-ABYA','Air-Force-One-old','D-ABYN','SF-747-8F-concept','ANA-747-8I-concept','Boeing-747-8I-Sunrise','Air-Force-One-new'][activePaint]+(stance.closed.visible?'-gear-up':'')+'.glb')}catch(e){alert(e.message)}finally{motion.lock(false);this.disabled=false;this.textContent='导出当前姿态 GLB'}};
 const drag=new Map();let moved=0,pair=null,gestureFrame=0,ignoreRemaining=false;
 canvas.oncontextmenu=e=>e.preventDefault();
 function pairState(){
@@ -7733,11 +7948,12 @@ window.onkeydown=e=>{if(!ready||$('dialog').open||e.ctrlKey||e.metaKey)return;if
 async function init(){
  resize();window.onresize=resize;studio();await logos();motion=controls();stance.rig=motion.rig;motion.rig.surfaceDoors=true;
  quickViews.forEach((id,i)=>{const b=document.createElement('button');b.innerHTML=studioIcons.view(i)+`<span>${presets[id][0]}</span>`;b.setAttribute('aria-keyshortcuts',String(i+1));b.onclick=()=>select(id,500);$('footer').append(b)});
- brandNames=['中国国航','汉莎航空','总统专机构想','汉莎百年 · D-ABYN','顺丰货机 · 747-8F','全日空 · ANA','波音原厂 · Sunrise'];
- const blueMark='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="#101e43" d="M0 0h64v64H0z"/><circle cx="32" cy="32" r="24" fill="none" stroke="#d7b25e" stroke-width="3"/><path fill="#d7b25e" d="m32 8 5 17 18-3-14 11 8 16-17-9-17 9 8-16L9 22l18 3z"/></svg>');
+ brandNames=['中国国航','汉莎航空','空军一号-旧','汉莎百年 · D-ABYN','顺丰货机 · 747-8F','全日空 · ANA','波音原厂 · Sunrise','空军一号-新'];
+ const blueMark='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="#7db3d0" d="M0 0h64v64H0z"/><path fill="#1c496b" d="M0 0h64v22H0z"/><path fill="#d7b25e" d="M0 22h64v4H0z"/><circle cx="32" cy="43" r="14" fill="#132841" stroke="#d7b25e" stroke-width="2.5"/><path fill="#f1dc9e" d="m32 32 2.8 8.2h8.6l-7 5.1 2.7 8.2-7.1-5.1-7.1 5.1 2.7-8.2-7-5.1h8.6z"/></svg>');
+ const af1NewMark='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="#f8f9fa" d="M0 0h64v26H0z"/><path fill="#b51d29" d="M0 24h64v9H0z"/><path fill="#cca44b" d="M0 34.5h64v3.5H0z"/><path fill="#0b1d3a" d="M0 38h64v26H0z"/><circle cx="32" cy="51" r="9.5" fill="#132841" stroke="#e6d493" stroke-width="2"/><path fill="#f8f9fa" d="m32 43.5 2 5.7h6l-4.9 3.5 1.9 5.7-5-3.6-5 3.6 1.9-5.7-4.9-3.5h6z"/></svg>');
  const sfMarkIcon='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#18202b"/><path d="M30 7a25 25 0 0 0-22 25M34 57a25 25 0 0 0 22-25" fill="none" stroke="white" stroke-width="5"/><text x="14" y="41" font-size="25" font-family="Arial" font-weight="bold" fill="white">SF</text><circle cx="47" cy="21" r="4" fill="#e92739"/></svg>');
- brandLogos=[EMBLEMS.ph,EMBLEMS.bird,blueMark,EMBLEMS.bird,sfMarkIcon,anaIcon(),boeingIcon()];
- const brandOptions=$('#brandOptions');brandNames.forEach((name,i)=>{const b=document.createElement('button');b.className='brand-option';b.setAttribute('aria-pressed',String(i===0));b.innerHTML=`<img alt=""><span>${name}</span>`;b.querySelector('img').src=brandLogos[i];b.onclick=()=>setPaint(i);brandOptions.append(b)});
+ brandLogos=[EMBLEMS.ph,EMBLEMS.bird,blueMark,EMBLEMS.bird,sfMarkIcon,anaIcon(),boeingIcon(),af1NewMark];
+ const brandOptions=$('#brandOptions');[0,1,2,7,3,4,5,6].forEach(i=>{const b=document.createElement('button');b.className='brand-option';b.dataset.paint=String(i);b.setAttribute('aria-pressed',String(i===0));b.innerHTML=`<img alt=""><span>${brandNames[i]}</span>`;b.querySelector('img').src=brandLogos[i];b.onclick=()=>setPaint(i);brandOptions.append(b)});
  $('#brandToggle').onclick=()=>{if(brandOptions.hidden)motion.menu('');brandOptions.hidden=!brandOptions.hidden;$('#brandToggle').setAttribute('aria-expanded',String(!brandOptions.hidden))};
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!brandOptions.hidden){$('#brandToggle').click();$('#brandToggle').focus()}});
  document.addEventListener('pointerdown',e=>{if(!e.target.closest('.nav-brand-select')){brandOptions.hidden=true;$('#brandToggle').setAttribute('aria-expanded','false')}});

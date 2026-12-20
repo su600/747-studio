@@ -556,6 +556,46 @@ function addEngines(K) {
     }
     lines.mesh(seamMat); aftLines.mesh(seamMat); rivets.mesh(fastenerMat);
 
+    // GEnx-2B67 inboard upper-fan-cowl aerodynamic chine (vortex-generator strake),
+    // mounted as a closed airfoil blade on the fixed forward cowl ahead of the z=2.35 m split.
+    {
+      const aChine = side > 0 ? Math.PI - 0.63 : 0.63;
+      const chineBody = builder(), chineLip = builder();
+      const chineSpan = u => u < 0.30 ? Math.pow(u / 0.30, 0.75)
+        : u > 0.78 ? Math.pow((1 - u) / 0.22, 0.82) : 1 - 0.05 * (u - 0.30) / 0.48;
+      const chineWrap = (u, w) => {
+        const s = Math.sin(Math.PI * w), sideSign = Math.cos(Math.PI * w);
+        const z0 = 0.56 + 0.36 * s, z1 = 2.06 - 0.22 * s;
+        const z = z0 + (z1 - z0) * u;
+        const h = 0.31 * s * chineSpan(u);
+        const r = bodyRadius(z) - 0.012 + h;
+        const thick = 0.032 * (1 - 0.84 * s) * Math.sin(Math.PI * Math.pow(u, 0.68));
+        return pt(r, aChine + sideSign * thick / r, z);
+      };
+      chineLip.patch(8, 16, (u, v) => chineWrap(0.18 * u, v), side < 0);
+      chineBody.patch(18, 16, (u, v) => chineWrap(0.18 + 0.82 * u, v), side < 0);
+      chineBody.mesh(paint);
+      chineLip.mesh(metal);
+    }
+
+    // Upper-outboard translating-sleeve pressure-relief / breather port bezel & orifice.
+    {
+      const aPort = side > 0 ? 0.64 : Math.PI - 0.64, zc = 3.08;
+      const bezel = builder(sleeve), bore = builder(sleeve);
+      bezel.patch(3, 20, (u, v) => {
+        const ang = TAU * v, rad = 0.038 + 0.048 * u;
+        const z = zc + rad * Math.cos(ang), r = bodyRadius(z) + 0.005;
+        return pt(r, aPort + rad * Math.sin(ang) / r, z);
+      });
+      bore.patch(2, 18, (u, v) => {
+        const ang = TAU * v, rad = 0.038 * u;
+        const z = zc + rad * Math.cos(ang), r = bodyRadius(z) + 0.006;
+        return pt(r, aPort + rad * Math.sin(ang) / r, z);
+      });
+      bezel.mesh(metal);
+      bore.mesh(voidMat);
+    }
+
     // Logos and stencils on the outboard and inboard sides. Orient each for a
     // viewer looking at that side; the patch is wrapped to the local cowl radius.
     for (const s of [side, -side]) {

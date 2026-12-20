@@ -126,7 +126,7 @@ function addWings(K) {
     m.scale.set(sx, sy, sz);
     plane.add(m);
   }
-  function fairing(side, x, size, {start, end, moving = false}) {
+  function fairing(side, x, size, {start, end, moving = false, flap = true}) {
     const s = section(x), chord = s[1] - s[0];
     const z0 = s[0] + chord * start, z1 = s[0] + chord * end;
     const rings = 20, radial = 12, vertices = [], indices = [];
@@ -152,7 +152,7 @@ function addWings(K) {
       else indices.push(a, b, a + 1, b, b + 1, a + 1);
     }
     const pod = put(meshGeometry(vertices, indices), fairingMat);
-    pod.userData.flapFairing = moving ? 'tail' : 'fixed';
+    if (flap) pod.userData.flapFairing = moving ? 'tail' : 'fixed';
   }
 
   // Span stations from Boeing D6-58326-3 §2.2: one continuous inboard
@@ -161,7 +161,8 @@ function addWings(K) {
   // flap track fairings per wing (one inboard, three outboard).
   const inboardFlaps = [[3.50, 11.75]];
   const outboardFlaps = [[16.19, 24.60]];
-  const ailerons = [[11.90, 16.04], [24.76, 32.50]];
+  // Outboard low-speed aileron terminates inboard of the x=32.0 m raked-wingtip joint.
+  const ailerons = [[11.90, 16.04], [24.76, 30.65]];
   const trailing = [...inboardFlaps, ...outboardFlaps, ...ailerons];
   const cutChord = ([a]) => outboardFlaps.some(([start]) => start === a) ? .74 : .76;
   const tracks = [[7.55, 1.25], [17.6, 0.94], [21.7, 0.80], [24.2, 0.65]];
@@ -176,8 +177,16 @@ function addWings(K) {
   ];
   const slatBreaks = slatGroups.flatMap(([g]) => g);
   const slats = slatGroups.flatMap(([g, q1]) => g.slice(1).map((b, i) => [g[i] + 0.055, b - 0.055, q1]));
-  const spoilerBreaks = [4.25, 7.72, 11.19, 14.66, 18.13, 21.60, 25.05];
-  const spoilers = spoilerBreaks.slice(1).map((b, i) => [spoilerBreaks[i] + 0.06, b - 0.06]);
+  // 747-8 upper-wing spoilers: 2 inboard ground/speedbrake panels (outboard of the
+  // wing gear trunnion bay, inboard of the high-speed aileron) + clean wing-box gap
+  // ahead of the inboard aileron + 4 outboard flight spoilers ahead of the outer flap.
+  const spoilerGroups = [
+    [6.55, 9.10, 11.65],
+    [16.25, 18.32, 20.40, 22.47, 24.55]
+  ];
+  const spoilerWindows = spoilerGroups.map(g => [g[0], g[g.length - 1]]);
+  const spoilerBreaks = spoilerGroups.flat();
+  const spoilers = spoilerGroups.flatMap(g => g.slice(1).map((b, i) => [g[i] + 0.055, b - 0.055]));
 
   for (const side of [-1, 1]) {
     // Cosine spacing concentrates vertices around the rounded leading and
@@ -215,8 +224,7 @@ function addWings(K) {
         const wheelBay=sectionLayers.get(plane)?.rig&&(xs[i+1]<=3.1||buriedShoulder)&&Math.max(z0,z1)>34.0&&Math.min(z0,z1)<37.8;
         if (wheelBay || (!upper && inKrueger(x, q)) ||
             trailing.some(range => inRange(x, [range]) && q > cutChord(range)) ||
-            (upper && x > spoilerBreaks[0] && x < spoilerBreaks[spoilerBreaks.length - 1] &&
-              q > 0.505 && q < 0.735)) continue;
+            (upper && inRange(x, spoilerWindows) && q > 0.505 && q < 0.735)) continue;
         const a = i * stride + j, b = a + stride, c = a + 1, d = b + 1;
         if (forward) inds.push(a, c, b, b, c, d);
         else inds.push(a, b, c, b, d, c);
@@ -312,16 +320,18 @@ function addWings(K) {
         recess.grid(za, zb, 0.015, q1, kruegerRoof, false);
         recess.rim(za, zb, 0.015, q1, kruegerRoof, bottom);
         recess.finish(lining);
-        // Bare-metal heated D-nose anti-ice strip ahead of the fixed upper skin.
-        patch(side, za, zb, 0, 0.045, doubleMetal, true, 0.0015, Math.ceil((zb - za) / 0.5), 5, false);
-        patch(side, za, zb, 0, 0.015, doubleMetal, false, 0.0015, Math.ceil((zb - za) / 0.5), 2, false);
       }
-      for(let j=0;j<6;j++){
-        const bed=builder(),a=spoilerBreaks[j],b=spoilerBreaks[j+1];
-        bed.grid(a,b,.505,.735,pocketFloor,true);
-        bed.rim(a,b,.505,.735,top,pocketFloor);bed.finish(lining);
-        for(const t of [.12,.88]){
-          const x=a+t*(b-a);rod(below(.058)(x,.52),below(.058)(x,.716),.02,doubleMetal);
+      // Continuous bare-metal leading-edge erosion & anti-ice cap from root to raked wingtip apex.
+      for (const [za, zb] of [[3.10, 34.18]]) {
+        patch(side, za, zb, 0, 0.046, doubleMetal, true, 0.0016, Math.ceil((zb - za) / 0.45), 5, false);
+        patch(side, za, zb, 0, 0.015, doubleMetal, false, 0.0016, Math.ceil((zb - za) / 0.45), 2, false);
+      }
+      for (const g of spoilerGroups) for (let j = 0; j < g.length - 1; j++) {
+        const bed = builder(), a = g[j], b = g[j + 1];
+        bed.grid(a, b, .505, .735, pocketFloor, true);
+        bed.rim(a, b, .505, .735, top, pocketFloor); bed.finish(lining);
+        for (const t of [.12, .88]) {
+          const x = a + t * (b - a); rod(below(.058)(x, .52), below(.058)(x, .716), .02, doubleMetal);
         }
       }
 
@@ -399,13 +409,8 @@ function addWings(K) {
           }
         }
       });
-      const wicks = [14.2, 16.8, 19.4, 21.8, 24.0, 26.0, 27.8, 29.4, 30.8, 32.0];
-      function addWicks(a, b) {
-        for (const x of wicks) if (x > a && x < b) {
-          const p = point(side, x, 0.996, true, 0.006);
-          rod(p, [p[0] + side * 0.10, p[1] + 0.015, p[2] + 0.45], 0.012, wickMat);
-        }
-      }
+      // Static discharge wicks sit only along the fixed outer wing & raked wingtip on the 747-8.
+      function addWicks() {}
       function flapPanel(window, i, inner) {
         const [left, right] = window, a = left + 0.055, b = right - 0.055;
         const leading = inner ? .765 : .745;
@@ -464,12 +469,15 @@ function addWings(K) {
           K.pivot(group, center, axis, droop + side * 0.30 * t);
         }, () => { volume(a, b, 0.765, 1, bottom, doubleControl); addWicks(a, b); });
       });
+      const spoilerLift = (state, idx) => {
+        const roll = idx >= 2 ? Math.max(0, -side * Math.max(-1, Math.min(1, state.aileron || 0))) * 0.38 : 0;
+        return Math.min(1, progress(state.spoilers) + roll);
+      };
       spoilers.forEach(([a, b], i) => {
         hingeFittings(a, b, 0.505, 0.045);
         const [center, axis] = hinge(a, b, 0.51);
         moving(`spoiler-${side}-${i}`, (group, state) => {
-          const t = progress(state.spoilers);
-          K.pivot(group, center, axis, -0.72 * t);
+          K.pivot(group, center, axis, -0.72 * spoilerLift(state, i));
         }, () => {
           const lid=builder(),back=builder();
           lid.grid(a,b,.51,.73,top,true);lid.finish(doubleControl);
@@ -485,7 +493,7 @@ function addWings(K) {
           const x=(a+b)/2,base=below(.071)(x,.69),pin=below(.044)(x,.61);
           const pose=new THREE.Group(),origin=new THREE.Vector3(...base),Z=new THREE.Vector3(0,0,1);
           moving(`jack-${side}-${i}`,(node,state)=>{
-            K.pivot(pose,center,axis,-.72*progress(state.spoilers));
+            K.pivot(pose,center,axis,-.72*spoilerLift(state,i));
             const dir=new THREE.Vector3(...pin).applyQuaternion(pose.quaternion).add(pose.position).sub(origin);
             node.position.copy(origin);node.scale.z=dir.length();node.quaternion.setFromUnitVectors(Z,dir.normalize());
           },()=>{rod([0,0,0],[0,0,.46],.052,edgeTrim);rod([0,0,.46],[0,0,1],.031,doubleMetal)});
@@ -498,8 +506,11 @@ function addWings(K) {
       ribStroke(side, x, 0.16, 0.46, 0.012, fineSeam, true, 0.012);
       ribStroke(side, x + 0.33, 0.19, x<6.38?.61:.69, 0.012, fineSeam, false, 0.012);
     }
-    spanStroke(side, 3.35, 32.3, 0.285, 0.285, 0.011, fineSeam, true, 0.012);
+    spanStroke(side, 3.35, 32.0, 0.285, 0.285, 0.011, fineSeam, true, 0.012);
     spanStroke(side, 3.35, 31.7, 0.40, 0.40, 0.010, fineSeam, false, 0.012);
+    // Streamwise structural splice at x=32.00 m separating the outer wing and composite raked wingtip.
+    ribStroke(side, 32.00, 0.048, 0.996, 0.022, seam, true, 0.013);
+    ribStroke(side, 32.00, 0.020, 0.996, 0.020, seam, false, 0.013);
     for (const x of [8.8, 13.5, 18.2, 22.9, 27.4]) {
       const a = x, b = x + 0.65;
       outline(side, a, b, 0.32, 0.39, fineSeam, 0.014);
@@ -508,26 +519,69 @@ function addWings(K) {
       ellipsoid(p[0], p[1], p[2], 0.035, 0.006, 0.035, seam);
     }
 
-    // Black walk limits at the inboard wing and a dashed evacuation guide.
-    spanStroke(side, 3.35, 11.0, 0.29, 0.29, 0.045, walkway, true, 0.028);
-    for (let x = 3.65; x < 11.8; x += 0.82)
-      spanStroke(side, x, Math.min(x + 0.45, 11.8), 0.445, 0.445, 0.055, escape, true, 0.030);
-    for (const x of [6.1, 9.2, 11.4]) {
-      spanStroke(side, x - 0.30, x, 0.425, 0.445, 0.048, escape, true, 0.031);
-      spanStroke(side, x - 0.30, x, 0.465, 0.445, 0.048, escape, true, 0.031);
+    // Authentic 747-8 dark charcoal overwing NO-STEP torsion-box boundary (closing at x=30.35 m)
+    // plus the inboard wing-root overwing walkway box inboard of Spoiler #1.
+    for (const [xa, xb] of [[3.32, 12.55], [13.15, 20.35], [20.95, 26.55], [27.15, 30.35]]) {
+      spanStroke(side, xa, xb, 0.215, 0.215, 0.042, walkway, true, 0.024);
+      spanStroke(side, xa, xb, 0.482, 0.482, 0.042, walkway, true, 0.024);
     }
-    // Thin discharge wicks project aft from the trailing edge, not winglets.
-    for (const x of [14.2, 16.8, 19.4, 21.8, 24.0, 26.0, 27.8, 29.4, 30.8, 32.0, 33.0]) {
-      if (inRange(x, trailing)) continue;
-      const p = point(side, x, 0.996, true, 0.006);
-      rod([p[0], p[1], p[2]], [p[0] + side * 0.10, p[1] + 0.015, p[2] + 0.45], 0.012, wickMat);
+    for (const xm of [12.85, 20.65, 26.85]) {
+      spanStroke(side, xm - 0.18, xm + 0.18, 0.215, 0.215, 0.022, seam, true, 0.024);
+      spanStroke(side, xm - 0.18, xm + 0.18, 0.482, 0.482, 0.022, seam, true, 0.024);
     }
-    // Physical lenses remain in the model; the viewer draws steady position halos.
-    let p = point(side, 34.08, 0.045, true, 0.012);
-    ellipsoid(p[0], p[1], p[2], 0.105, 0.058, 0.16, side < 0 ? redLamp : greenLamp);
-    K.positionLamp?.(plane,[p[0]+side*.07,p[1]+.045,p[2]-.10],side,false);
-    p = point(side, 34.08, 0.94, true, 0.01);
-    ellipsoid(p[0], p[1], p[2], 0.075, 0.042, 0.075, whiteLamp);
-    K.positionLamp?.(plane,[p[0]+side*.045,p[1]+.036,p[2]+.065],side,true);
+    ribStroke(side, 30.35, 0.215, 0.482, 0.042, walkway, true, 0.024);
+    spanStroke(side, 3.32, 6.32, 0.730, 0.730, 0.038, walkway, true, 0.024);
+    ribStroke(side, 6.32, 0.482, 0.730, 0.038, walkway, true, 0.024);
+
+    // 747-8 Fuel Jettison Nozzle & Fairing just outboard of the low-speed aileron (|x|=30.88 m).
+    fairing(side, 30.88, 0.28, { start: 0.78, end: 1.01, flap: false });
+    {
+      const pTop = point(side, 30.88, 0.96, true, 0), pBot = point(side, 30.88, 0.96, false, 0);
+      const cy = (pTop[1] + pBot[1]) * 0.5 - 0.012, z0 = pTop[2];
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.035, 0.52, 12, 1), metal);
+      mast.rotation.x = Math.PI / 2;
+      mast.position.set(side * 30.88, cy, z0 + 0.24);
+      mast.castShadow = true;
+      plane.add(mast);
+      const shroud = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.056, 0.34, 12, 1), fairingMat);
+      shroud.rotation.x = Math.PI / 2;
+      shroud.position.set(side * 30.88, cy + 0.004, z0 - 0.04);
+      shroud.scale.set(1.15, 1, 0.78);
+      plane.add(shroud);
+      ellipsoid(side * 30.88, cy, z0 + 0.50, 0.024, 0.024, 0.010, wickMat);
+    }
+
+    // Streamwise trailing-edge static discharge wicks along the outer wing & raked wingtip,
+    // staying strictly within the 68.40 m certified wingspan envelope.
+    for (const [x, len] of [[31.12, 0.40], [31.42, 0.40], [31.72, 0.39], [32.04, 0.38], [32.36, 0.37],
+        [32.68, 0.35], [33.00, 0.34], [33.32, 0.32], [33.64, 0.30], [33.92, 0.27], [34.12, 0.24], [34.18, 0.20]]) {
+      const p = point(side, x, 0.996, true, 0.004);
+      rod(p, [p[0], p[1] + 0.005, p[2] + len], 0.010, wickMat);
+    }
+
+    // 747-8 recessed navigation + strobe light bay midway along the raked wingtip leading edge (|x|=33.02 m),
+    // aligned to the 62° leading-edge sweep, with the aft white position light at the trailing tip corner.
+    patch(side, 32.82, 33.26, 0.003, 0.052, seam, true, 0.0025, 6, 3, false);
+    const sweepYaw = side * 0.478;
+    let p = point(side, 32.98, 0.022, true, 0.003);
+    {
+      const navMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), side < 0 ? redLamp : greenLamp);
+      navMesh.position.set(p[0], p[1], p[2]);
+      navMesh.rotation.y = sweepYaw;
+      navMesh.scale.set(0.036, 0.028, 0.135);
+      plane.add(navMesh);
+    }
+    K.positionLamp?.(plane, [p[0] + side * .045, p[1] + .030, p[2] - .05], side, false);
+    const pStrobe = point(side, 33.15, 0.024, true, 0.003);
+    {
+      const strMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), whiteLamp);
+      strMesh.position.set(pStrobe[0], pStrobe[1], pStrobe[2]);
+      strMesh.rotation.y = sweepYaw;
+      strMesh.scale.set(0.028, 0.024, 0.085);
+      plane.add(strMesh);
+    }
+    p = point(side, 34.08, 0.94, true, 0.009);
+    ellipsoid(p[0], p[1], p[2], 0.068, 0.038, 0.072, whiteLamp);
+    K.positionLamp?.(plane, [p[0] + side * .045, p[1] + .034, p[2] + .065], side, true);
   }
 }
