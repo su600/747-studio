@@ -34,7 +34,27 @@ const assert=require('node:assert/strict'),path=require('node:path');
    if(!settleTrailRequest()||$('#trails').getAttribute('aria-pressed')!=='true')throw Error('studio trail did not wait for gear retraction');
    motion.sceneTo(5);motion.update(10);near(pitch(),2,'grassland cruise pitch');
    if(motion.s.gear<.999)throw Error('airborne scene did not stow gear');
+   // Measure the actual four ribbon centrelines with a stationary aircraft.
+   photo.setTrails(false);photo.setTrails(true);photo.update(0,cam,5);
+   const ribbon=scene.getObjectByName('Four contrails');
+   if(!ribbon||!ribbon.visible)throw Error('trail geometry not visible');
+   const pos=ribbon.geometry.attributes.position,segments=pos.count/8-1;
+   if(segments!==120)throw Error(`trail sampling density changed: ${segments} segments`);
+   const span=lane=>{
+    const z=j=>{const k=(lane*(segments+1)+j)*2;return (pos.getZ(k)+pos.getZ(k+1))/2};
+    return z(segments)-z(0);
+   };
+   const checkSpan=(expected,label)=>{for(let lane=0;lane<4;lane++)near(span(lane),expected,`${label} lane ${lane}`)};
+   checkSpan(0,'reset');
+   for(let i=0;i<60;i++)photo.update(.1,cam,5);
+   checkSpan(420,'six seconds');
+   for(let i=0;i<30;i++)photo.update(.1,cam,5);
+   checkSpan(630,'nine seconds');
+   for(let i=0;i<30;i++)photo.update(.1,cam,5);
+   checkSpan(630,'maximum');
+   photo.setTrails(false);photo.setTrails(true);photo.update(0,cam,5);
+   checkSpan(0,'reset after full wake');
   });
-  assert.deepEqual(errors,[]);console.log('PASS: +2° pitch in air, level studio/runway, airborne gear stowed, trails/gear mutually exclusive with retract interlock');
+  assert.deepEqual(errors,[]);console.log('PASS: cruise and gear interlock; four contrails grow to 630 m, cap at 9 s, and reset');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

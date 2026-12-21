@@ -133,7 +133,8 @@ function photography(scene, renderer, lights) {
     x.putImageData(image,0,0); return texture(c);
   }
   const trailMaterial=new E.MeshBasicMaterial({map:trailTexture(),transparent:true,depthWrite:false,side:E.DoubleSide,opacity:.85,fog:false,toneMapped:false});
-  const segments=80, vertices=4*(segments+1)*2, positions=new Float32Array(vertices*3), uvs=new Float32Array(vertices*2), indices=[];
+  // Preserve the original sampling density while extending the wake by 50%.
+  const trailDuration=9, segments=120, vertices=4*(segments+1)*2, positions=new Float32Array(vertices*3), uvs=new Float32Array(vertices*2), indices=[];
   for(let lane=0;lane<4;lane++) for(let j=0;j<=segments;j++) {
     const v=j/segments, k=(lane*(segments+1)+j)*2;
     uvs[k*2]=(lane+.002)/4; uvs[k*2+1]=1-v;
@@ -149,7 +150,7 @@ function photography(scene, renderer, lights) {
   const cameraLocal=new E.Vector3(), sceneInverse=new E.Matrix4(), nextMatrix=new E.Matrix4();
   // The aircraft stays in frame; the wake drifts aft at a fixed scene-space rate.
   // Only new samples inherit aircraft pose. Older samples never rotate with it.
-  const interval=6/segments, capacity=segments+2;
+  const interval=trailDuration/segments, capacity=segments+2;
   const history=Array.from({length:capacity},()=>engines.map(()=>new E.Vector3()));
   const head=engines.map(()=>new E.Vector3()),previous=head.map(()=>new E.Vector3());
   let newest=0,count=0,remainder=0;
@@ -166,7 +167,7 @@ function photography(scene, renderer, lights) {
     for(let t=interval-remainder;t<=dt;t+=interval)record(t/dt);
     remainder=(remainder+dt)%interval;
     if(dt>0)head.forEach((v,i)=>previous[i].copy(v));
-    const duration=Math.min(6,(count-1)*interval+remainder);
+    const duration=Math.min(trailDuration,(count-1)*interval+remainder);
     for(let lane=0;lane<4;lane++) {
       for(let j=0;j<=segments;j++) {
         const age=duration*j/segments, c=centers[j], q=Math.max(0,(age-remainder)/interval);
