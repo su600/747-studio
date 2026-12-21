@@ -2,10 +2,10 @@ SKYDECK  /  PHOTO STUDIO    ·    BOEING 747-8I & 747-8F
 
 摄影棚终版
   工具栏「标注」显示机长、翼展、放轮高度及性能。性能数据来源：波音 747-8I 公开性能表 https://www.boeing.com/content/dam/boeing/v2/company/startupboeing/historical/747-8I_-_passenger.pdf 与 747-8F 基准型公开性能表 https://www.boeing.com/content/dam/boeing/v2/company/startupboeing/freighters/747-8F-freighter.pdf 。设计航程依载荷而变，不是模拟飞行结果。尺寸和性能不写入 GLB。
-  翼主轮支柱门参考 747-400 AMM 57-43-00 图 2（http://www.aero.cn/2011/0415/23109_55.html）：外片外缘为前后支点，内片铰接在外片上。此为同系列构造参考，并非 747-8 原厂运动数据。机身轮舱门轴位、分区、开度与时序为模拟，不能作为维修依据。check-gear.cjs 抽样验证轮胎，check-motion.cjs 另检查左右主轮舱门不得跨越中心线。
+  翼主轮支柱门参考 747-400 AMM 57-43-00 图 2（http://www.aero.cn/2011/0415/23109_55.html）；翼轮舱折叠门另参考 AAIB 对 747-443 的调查报告图 8（https://assets.publishing.service.gov.uk/media/56162bc040f0b6585f000005/Boeing_747-443_G-VROM_10-15.pdf）及 N6067E 腹部实拍 AC628241。此为同系列构造和外观参考，并非 747-8 原厂运动数据。轮舱门轴位、分区、开度与时序为模拟，不能作为维修依据。check-gear.cjs 抽样验证轮胎，check-motion.cjs 另检查左右主轮舱门不得跨越中心线。
   波音 Sunrise 采用 N6067E 首架展示机的涂装，按左右侧及尾部实拍目测拟合。参考 https://airport-data.com/aircraft/photo/000585062 、https://airport-data.com/aircraft/photo/000584168 及 Ingo Warnecke 的 AC628232、AC628238、AC628241、AC628246。涂装全部手绘；不使用照片贴图，也不代表交付状态。
   全日空 ANA 采用 JA8966 的 Triton Blue 配色，参考 JPC 2013 年在羽田拍摄的 747-481D 侧视图 https://airport-data.com/aircraft/photo/000927191 。条纹和标志为自行绘制，按较长的 747-8I 调整，不代表 ANA 在役型号。
-  右上角选择涂装；右下角选择日出、上午、正午、金色日落或蓝调时刻。时段改变主光位置、光色、环境反射、雾色与投影；不是按地理位置推算的太阳轨迹。场景与效果面板可开关四条航迹云，跑道场景自动禁用，离开跑道恢复此前选择。尾迹最长 420 m，远景最小缩放为 0.18。拍照输出 PNG，不包括界面。航迹云是摄影特效，不根据温度和湿度自动判定。
+  右上角选择涂装；右下角选择日出、上午、正午、金色日落或蓝调时刻。时段改变主光位置、光色、环境反射、雾色与投影；不是按地理位置推算的太阳轨迹。场景与效果面板可开关四条航迹云，跑道场景自动禁用，离开跑道恢复此前选择。尾迹最长 630 m，远景最小缩放为 0.18。拍照输出 PNG，不包括界面。航迹云是摄影特效，不根据温度和湿度自动判定。
   汉莎百年 D-ABYN 参考 2026 年 3 月 4 日汉莎官方照片，图形为近似重绘：https://newsroom.lufthansagroup.com/en/queen-of-the-skies-now-also-features-xxl-crane-for-100th-founding-anniversary/
   顺丰红黑白配色参照 747-400F B-2422 实机照片（https://airport-data.com/aircraft/photo/001913284），为自绘的 747-8F 概念涂装，不代表顺丰在役型号。货机单独构造短上层、机鼻货门分界、左后主货门和无客窗主舱。货舱门按钮联动侧货门及下货舱门，机鼻只做外形。切换客货型号时重新生成机体，可能需等待数秒。
   摄影棚不模拟航班、机场运行或起降。保留此前的部件动作供摆拍。

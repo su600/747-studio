@@ -335,7 +335,7 @@ function buildAirframe(freighter){
  const root=group(freighter?'747-8F':'747-8I'),rig=createRig(root);
  const firstShade=occlusionSets.length;
  rig.surfaceDoors=true;
- const layers={rig,open:group('Open wells'),closed:group('Closed doors')};
+ const layers={rig,open:group('Open wells'),closed:group('Closed doors'),wingReference:stance};
  // Gear and body share moving door leaves, registration plates and taxi lights.
  const gear=group('Gear',root),body=group('Fuselage',root);
  sectionLayers.set(gear,layers);sectionLayers.set(body,layers);
