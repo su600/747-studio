@@ -9,12 +9,13 @@ const drawingSection=loft([
  [.10,.284,5.074,5.395,5.717],[.20,.422,4.938,5.401,5.860],
  [.40,.626,4.747,5.411,6.068],[.60,.795,4.601,5.425,6.231],
  [.82,.948,4.456,5.438,6.392],[1.136,1.116,4.267,5.451,6.601],
- [1.5,1.284,4.072,5.471,6.815],[2,1.478,3.835,5.496,7.083],
- [2.7,1.704,3.553,5.53,7.436],[3.2,1.852,3.378,5.553,7.681],
- [3.9,2.028,3.164,5.59,8.019],[4.05,2.064,3.124,5.60,8.0925],
- [4.14,2.085,3.099,5.605,8.151],[4.21,2.101,3.081,5.61,8.207],
- [4.75,2.219,2.943,5.64,8.657],[5.07,2.285,2.869,5.657,8.924],
- [5.16,2.303,2.849,5.661,8.996],[5.38,2.345,2.804,5.67,9.150],
+ [1.5,1.284,4.072,5.471,6.815],[2,1.478,3.835,5.496,7.072],
+ // Ease out of the radome, then carry a straight rake through the centre post.
+ [2.7,1.704,3.553,5.53,7.398],[3.2,1.852,3.378,5.553,7.622],
+ [3.9,2.028,3.164,5.59,7.968],[4.05,2.064,3.124,5.60,8.061],
+ [4.14,2.085,3.099,5.605,8.129],[4.21,2.101,3.081,5.61,8.192],
+ [4.75,2.219,2.943,5.64,8.705],[5.00,2.271,2.885,5.653,8.942],
+ [5.16,2.303,2.849,5.661,9.066],[5.38,2.345,2.804,5.67,9.196],
  [5.75,2.414,2.735,5.689,9.346],[6.15,2.485,2.671,5.706,9.49],
  [6.7,2.579,2.605,5.724,9.615],[7.7,2.719,2.501,5.751,9.731],
  [9,2.882,2.4,5.779,9.790],[10.5,3.029,2.331,5.799,9.809],
@@ -295,8 +296,8 @@ function addBody(parent,lacquer,rig=null,freighter=false){
 const headerY=8.91;
 function addWindshield(parent,h,rig=null){
   // Lower aft corner station, upper aft station, lower height at each post.
-  const posts=[[5.213,5.557,8.431],[5.832,5.832,8.351],[6.322,6.322,8.278]];
-  const lower=u=>u<.39?mix(8.331,8.296,u/.39):mix(8.296,8.431,(u-.39)/.61);
+  const posts=[[5.195,5.512,8.432],[5.92,5.735,8.354],[6.385,6.085,8.265]];
+  const lower=u=>u<.32?mix(8.346,8.284,u/.32):mix(8.284,8.432,(u-.32)/.68);
   // A front pane spans in X, whereas its neighbours wrap aft in Z. Invert
   // the tapered nose at each sample rather than cutting through the shell.
   function point(n,u,v,d){
@@ -325,7 +326,8 @@ function addWindshield(parent,h,rig=null){
       const rows=n===0?32:16;
       sheet(parent,mat,rows,12,(u,v)=>{
         const round=.042,dy=Math.max(0,Math.abs(v-.5)-(.5-round));
-        const corner=(round-Math.sqrt(Math.max(0,round*round-dy*dy)))*.56;
+        // Shared frame corners meet exactly; only the glass and seal are rounded.
+        const corner=mat===nickel?0:(round-Math.sqrt(Math.max(0,round*round-dy*dy)))*.56;
         const s=mix(left+corner,1-right-corner,u);
         const low=n?mix(posts[n-1][2],posts[n][2],s):lower(s);
         // Physical top inset in metres keeps the glass and its frame parallel.
@@ -333,13 +335,12 @@ function addWindshield(parent,h,rig=null){
       },h>0);
     }
     patch(nickel,0,0,0,0,.010);
-    patch(paint,.004,.004,.009,.006,.014);
     const postInset=n===0?.04:n===1?.126:.046;
     patch(rubber,margin,postInset,.05,.026,.018);
     patch(glass,margin+.018,postInset+.022,.079,.042,.023);
     if(n===0){
       // Two straight sections below the front glass meet at the shallow V.
-      for(const [l,r] of [[.04,.384],[.398,.983]])
+      for(const [l,r] of [[.04,.314],[.328,.983]])
         line(parent,seam,.009,seq(16,t=>point(0,mix(l,r,t),.004,.032)),7);
       if(rig){bladeMotion(rig,h,point);continue}
       line(parent,dark,.015,seq(15,t=>point(0,.193+.724*t,-.041+.024*t,.052)),7);

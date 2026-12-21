@@ -10,7 +10,14 @@ const run=new Function('THREE',['geometry.js','underside.js','keel.js','body.js'
  })}
  const doors=panes(groupBody).filter(p=>ports.some(z=>Math.abs(p.center.z-z-.208)<.0001));
  const header=cockpit.children.filter(o=>o.material===nickel && o.geometry.type==='BufferGeometry').map(o=>{
-  const a=o.geometry.attributes.position;return Array.from({length:a.count},(_,i)=>a.getY(i)).filter((_,i)=>i%13===12);
+  const a=o.geometry.attributes.position;
+  if(Math.abs(a.getX(0))<.05){
+   const rake=Math.atan2(a.getY(12)-a.getY(0),a.getZ(12)-a.getZ(0))*180/Math.PI;
+   if(rake<42||rake>45)throw new Error('unexpected centre windshield rake: '+rake);
+  }else if(a.getZ(12)>=a.getZ(0)&&a.getZ(a.count-1)>=a.getZ(a.count-13)){
+   throw new Error('side glass must sweep aft toward the sill');
+  }
+  return Array.from({length:a.count},(_,i)=>a.getY(i)).filter((_,i)=>i%13===12);
  });
  const belly=seq(250,t=>section(20.6+26.4*t,PI));
  addBody(freighter,{'1':paint,'-1':paint},null,true);

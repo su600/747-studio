@@ -8,7 +8,7 @@ function stencil(cx,key,color,z,y,w,h,side){
 const jubileeWhite='#f5f6f5', jubileeSilver='#a1a7a8';
 // Lower edge of the white crane, shared by the side projection and belly UVs.
 // [station, height, slope]; Hermite tangents keep the sweep free of corners.
-const craneLower=[[9.45,8.68,-.15],[16,7.55,-.23],[23,5.62,-.31],[30,3.03,-.53],[34,.5,-.3]];
+const craneLower=[[9.45,8.17,-.12],[16,7.28,-.18],[23,5.62,-.31],[30,3.03,-.53],[34,.5,-.3]];
 function craneLowerY(z){
  if(z<=craneLower[0][0])return craneLower[0][1];
  for(let i=1;i<craneLower.length;i++){
@@ -28,8 +28,32 @@ function craneTailY(h,z){
  for(let i=0;i<16;i++){
   const t=(a+b)/2;if(cubic(tip,45,50.7,55.8,t)<z)a=t;else b=t;
  }
- return cubic(5.72,4.22,3.47,3.47,(a+b)/2);
+ return cubic(5.72,4.06,2.69,2.67,(a+b)/2);
 }
+// The anniversary mark is drawn as one piece, rather than typeset as 100.
+// Local coordinates are upright, with the crane crossing the 1 and first zero.
+// The same paths are used on the side and on the independently mapped belly.
+function centuryMark(cx,x,y,w,height,color){
+ // Top-down reference grid. Leave the ground visible between the bird and
+ // both cut strokes, even where the background changes from white to navy.
+ cx.save();cx.translate(x,y+height);cx.scale(w/1028,-height/504);cx.fillStyle=color;
+ const fill=d=>cx.fill(new Path2D(d),'evenodd');
+ fill('M96 112 L204 181 V502 H96 Z');
+ fill(`M235 196 Q291 224 342 239 V311 C342 429 511 429 511 311 V191
+       Q511 144 474 117 L550 43 Q619 97 619 191 V311
+       C619 569 235 569 235 311 Z`);
+ fill(`M644 191 C644 -64 1028 -64 1028 191 V313 C1028 568 644 568 644 313 Z
+       M752 191 C752 78 920 78 920 191 V313 C920 426 752 426 752 313 Z`);
+ // Beak, neck, four swept feathers and the narrow trailing point.
+ fill(`M0 9 L39 26 52 15 176 73 169 80 105 52 99 58
+       C185 116 255 119 307 14 Q394 4 523 27 L510 40 Q446 28 376 26
+       L370 36 Q437 37 501 49 L488 62 Q425 52 362 50
+       L354 61 Q413 60 479 70 L466 83 Q406 74 342 76
+       L332 87 Q397 83 456 91 L444 104 Q332 89 263 134
+       Q321 193 424 199 L404 219 C216 183 143 81 0 25 Z`);
+ cx.restore();
+}
+const portCentury=[40.85,3.16,10.55,5.02];
 function craneCentury(h,{cx,rect,text,poly,img}){
  const snow=jubileeWhite,tint=jubileeSilver;
  rect(-1,0,80,12,jubilee);
@@ -45,22 +69,12 @@ function craneCentury(h,{cx,rect,text,poly,img}){
  // Taper the navy tail into the white midsection instead of cutting it off
  // with a vertical seam. The number and years straddle this colour break.
  const tip=craneTailTip(h);
- cx.beginPath();cx.moveTo(tip,5.72);cx.bezierCurveTo(46,7.9,53.1,8.86,59.8,9.28);
- cx.lineTo(78,11);cx.lineTo(78,2.9);cx.bezierCurveTo(66,3.3,60,3.5,55.8,3.47);
- cx.bezierCurveTo(50.7,3.47,45,4.22,tip,5.72);cx.closePath();cx.fillStyle=jubilee;cx.fill();
+ cx.beginPath();cx.moveTo(tip,5.72);cx.bezierCurveTo(46.1,8.05,51.8,8.8,59.8,9.28);
+ cx.lineTo(78,11);cx.lineTo(78,2.9);cx.bezierCurveTo(66,3.3,60,2.65,55.8,2.67);
+ cx.bezierCurveTo(50.7,2.69,45,4.06,tip,5.72);cx.closePath();cx.fillStyle=jubilee;cx.fill();
  if(h<0){
-  // Port: two vertical, rounded counters and a bespoke 1 whose shoulder
-  // carries the historic crane, not a generic '100' with a separate sticker.
-  poly(tint,[39.7,7.48],[41.32,7.79],[41.32,3.85],[39.99,3.85],[39.99,6.26],[39.38,5.96],[39.38,7.14]);
-  for(const z of [43.83,48.22]){
-   cx.beginPath();cx.roundRect(z-2.02,3.85,4.04,4.22,[1.58]);
-   cx.roundRect(z-.75,4.88,1.5,2.17,[.7]);cx.fillStyle=tint;cx.fill('evenodd');
-  }
-  cx.beginPath();cx.moveTo(37.74,8.24);cx.bezierCurveTo(39.25,7.46,40.45,6.98,42.13,7.08);
-  cx.bezierCurveTo(41.17,7.45,40.88,7.64,40.61,7.87);cx.bezierCurveTo(41.58,7.97,42.46,8.14,42.86,8.33);
-  cx.bezierCurveTo(42.08,8.46,41.27,8.43,40.65,8.32);cx.bezierCurveTo(40.17,7.84,39.85,7.62,39.1,7.8);
-  cx.lineTo(37.74,8.24);cx.fillStyle=tint;cx.fill();
-  for(let j=0;j<3;j++)poly(tint,[40.57-.13*j,8.27-.1*j],[42.83-.15*j,8.28-.14*j],[42.61-.13*j,8.20-.14*j],[40.45-.11*j,8.16-.1*j]);
+  // Port anniversary mark; the starboard side has the paired years instead.
+  centuryMark(cx,...portCentury,tint);
  }else{
   // Starboard: years only, with their order readable from outside.
   text('1926',50.35,5.89,7.48,2.86,tint,'900 120px Arial');

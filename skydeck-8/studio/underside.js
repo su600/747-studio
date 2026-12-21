@@ -80,20 +80,59 @@ function makeKeelTexture(century=false){
    for(let j=0;j<18;j++){
     const mid=(a+b)/2;if(section(z,mid)[1]>y)a=mid;else b=mid;
    }
-   return Math.min(8.2,80*(1-(a+b)/2/PI));
+   // 160 meridians per half, each 1/8 atlas unit (see copiedFaces).
+   return Math.min(8.2,20*(1-(a+b)/2/PI));
   }
   const start=17.6,end=start+30.72;
   for(const side of [-1,1]){
    const low=[],high=[];
    for(let i=0;i<=256;i++){
     const z=mix(start,end,i/256),tail=craneTailTip(side);
-    low.push([z,side*(z>=34?0:atlasY(z,craneLowerY(z)))]);
-    high.push([z,side*(z<tail?8.2:atlasY(z,craneTailY(side,z)))]);
+    const outer=z<tail?8.2:atlasY(z,craneTailY(side,z));
+    // Leave the side projection intact at the atlas edge, but carry a rounded
+    // navy field along the centre of the belly for the anniversary mark.
+    // A half ellipse gives a broad, blunt end rather than a pointed tip.
+    const aft=Math.max(0,(z-43.2)/3.95);
+    const field=4.45*smooth((z-19.5)/5.5)*Math.sqrt(Math.max(0,1-aft*aft));
+    const inner=Math.min(outer,Math.max(z>=34?0:atlasY(z,craneLowerY(z)),field));
+    low.push([z,side*inner]);high.push([z,side*outer]);
    }
    ctx.beginPath();ctx.moveTo(...low[0]);
    for(const edge of [low,high.reverse()])for(const pt of edge)ctx.lineTo(...pt);
    ctx.closePath();ctx.fillStyle=jubileeWhite;ctx.fill();
   }
+  // The port 100 crosses onto the angular atlas below meridian 96. Warp
+  // the side artwork along the same meridians as the mesh (including the
+  // wing fairing), keeping its holes transparent over both base colours.
+  const [left,sill]=portCentury,scale=c.width/30.72;
+  const first=Math.floor((left-start)*scale),band=document.createElement('canvas');
+  band.width=c.width-first;band.height=320;
+  const ink=band.getContext('2d');
+  ink.setTransform(scale,0,0,-125,-start*scale-first,band.height+sill*125);
+  centuryMark(ink,...portCentury,jubileeSilver);
+  const src=ink.getImageData(0,0,band.width,band.height).data;
+  const strip=ctx.getImageData(first,1024,band.width,1024),dst=strip.data;
+  for(let x=0;x<band.width;x++){
+   const z=start+(x+first+.5)/scale;
+   let prev=section(z,PI)[1];
+   for(let j=1;j<=66;j++){
+    const next=section(z,PI*(1-j/160))[1];
+    for(let r=Math.round((j-1)*125/8);r<Math.min(1024,Math.round(j*125/8));r++){
+     const y=mix(prev,next,(r+.5)*8/125-j+1);
+     const row=Math.floor(band.height-(y-sill)*125);
+     if(row<0||row>=band.height)continue;
+     const a=4*(row*band.width+x),b=4*(r*band.width+x);
+     for(let k=0;k<3;k++)dst[b+k]=mix(dst[b+k],src[a+k],src[a+3]/255);
+    }
+    prev=next;
+   }
+  }
+  ctx.putImageData(strip,first,1024);
+  // Longitudinal reading direction, centered on the UV seam. Gear doors use
+  // this very same atlas, so the artwork follows them when the gear is closed.
+  // Viewed from below the transverse UV axis is reversed: keep the bird above
+  // the numerals rather than reflecting the design across the centreline.
+  centuryMark(ctx,29.6,3.4,12.2,-6.8,jubileeWhite);
  }
  let seed=74816;const rnd=()=>((seed=48271*seed%2147483647)/2147483647);
  function arc(path,width=.009,ink='#443e353f',dotSpacing=0){
