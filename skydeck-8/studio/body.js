@@ -40,9 +40,16 @@ function cross(z,k){
  const lift=.179+(k===2?.037:k===4?-.037:0)*smooth(z/.67);
  return v+lift*(1-smooth((z-.87)/3.25));
 }
+// Consecutive meridian samples and skin inversions reuse the exact station.
+// Do not quantize z: close stations at the radome are intentionally distinct.
+let stationZ,stationVariant,stationWidth,stationMid,stationBottom,stationTop,stationDeck;
 function section(z,a,d=0){
-  const c=Math.cos(a),w=cross(z,1),y=cross(z,3),b=cross(z,2),top=cross(z,4);
-  const deck=smooth((z-3.7)/2.8)*(bodyFreighter?smooth((26.5-z)/9):smooth((35.4-z)/10.2));
+  if(z!==stationZ||bodyFreighter!==stationVariant){
+    stationZ=z;stationVariant=bodyFreighter;
+    stationWidth=cross(z,1);stationMid=cross(z,3);stationBottom=cross(z,2);stationTop=cross(z,4);
+    stationDeck=smooth((z-3.7)/2.8)*(bodyFreighter?smooth((26.5-z)/9):smooth((35.4-z)/10.2));
+  }
+  const c=Math.cos(a),w=stationWidth,y=stationMid,b=stationBottom,top=stationTop,deck=stationDeck;
   // Flatten the shoulder tangent where the upper cabin meets the main cabin.
   const x=Math.sin(a)*(w*(1-.093*deck*Math.max(0,c)**3)+d);
   const base=y+c*((c>0?top-y:y-b)+d);

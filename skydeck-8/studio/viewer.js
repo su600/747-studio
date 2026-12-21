@@ -85,12 +85,7 @@ function advanceFlight(now){
 }
 function setPaint(i){
  if((i===4)!==(activePaint===4)){
-  motion.stopDemo();const r=motion.rig;r.channels.length=0;occlusionSets.length=0;
-  for(const k of Object.keys(r.gearParts))delete r.gearParts[k];
-  aircraft.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});
-  for(const m of Object.values(gearLabels))m.map?.dispose();
-  aircraft.clear();stance.open.clear();stance.closed.clear();aircraft.add(stance.open,stance.closed);
-  assemble(i===4);r.pose(motion.s);gearShading(stance.closed.visible);
+  motion.stopDemo();useAirframe(i===4);
  }
  activePaint=i;$('#brandName').textContent=brandNames[i];$('#brandToggle img').src=brandLogos[i];document.body.classList.toggle('freight',i===4);all('.brand-option').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.paint)===i)));$('#brandOptions').hidden=true;$('#brandToggle').setAttribute('aria-expanded','false');
  repaint(i,Math.min(8192,renderer.capabilities.maxTextureSize));$('#caption b').innerText=['AIR CHINA   /   B-2485','LUFTHANSA   /   D-ABYA','AIR FORCE ONE   /   VC-25B · 旧版蓝白','LUFTHANSA 100   /   D-ABYN','SF AIRLINES   /   747-8F · B-2422 配色','ANA   /   747-8I 概念涂装','BOEING   /   747-8I · SUNRISE','AIR FORCE ONE   /   VC-25B · 2026 新涂装'][i];invalidate()}
@@ -306,18 +301,69 @@ async function init(){
  $('#brandToggle').onclick=()=>{if(brandOptions.hidden)motion.menu('');brandOptions.hidden=!brandOptions.hidden;$('#brandToggle').setAttribute('aria-expanded',String(!brandOptions.hidden))};
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!brandOptions.hidden){$('#brandToggle').click();$('#brandToggle').focus()}});
  document.addEventListener('pointerdown',e=>{if(!e.target.closest('.nav-brand-select')){brandOptions.hidden=true;$('#brandToggle').setAttribute('aria-expanded','false')}});
- assemble(false);photo=photography(scene,renderer,{key,fill,rim,bounce,ground,aircraft});timeTo(2);
+ assemble();photo=photography(scene,renderer,{key,fill,rim,bounce,ground,aircraft});timeTo(2);
  startViewer();
 }
-function assemble(freighter){
- for(const {glow} of positionLamps)glow.material.dispose();positionLamps.length=0;
- for(const [name,make] of [['Gear',addGear],['Fuselage',g=>addBody(g,shell,motion.rig,freighter)],['Empennage',g=>addTail(g,fin,motion.rig)],['Wing',addWings],['GEnx-2B',addEngines]]){
-   const plane=group(name,aircraft);sectionLayers.set(plane,stance);if(name==='Fuselage'||name==='Empennage')make(plane);else make({...motion.rig,freighter,plane,gear:plane,paint:name==='GEnx-2B'?cowling:paint,metal,navy,positionLamp});batch(plane);
-   if(name==='Fuselage'||name==='Wing')shadeUnderside(plane,shell);
+// Keep one common wing/tail/engine rig. Only the active body is attached to
+// the scene, so picking, shadows, animation and GLB export see one aircraft.
+const airframes=new Map(),engineBadges=[];
+let currentFrame;
+function finishParts(rig,layers,root){
+ rig.finish();
+ for(const {node} of rig.channels)shadeUnderside(node,shell);
+ batch(layers.open);batch(layers.closed);shadeUnderside(layers.closed,shell);
+ function lighting(o){
+  if(!o.isMesh)return;
+  o.castShadow=o.receiveShadow=!o.material.transparent;
+  o.material.envMapIntensity=o.material===glass?.31:.73;
+  if(o.material.userData.freighterBadge!==undefined)engineBadges.push(o);
  }
- motion.rig.finish();for(const {node} of motion.rig.channels)shadeUnderside(node,shell);motion.update(0);batch(stance.open);batch(stance.closed);shadeUnderside(stance.closed,shell);
- aircraft.traverse(o=>{if(o.isMesh){o.castShadow=!o.material.transparent;o.receiveShadow=!o.material.transparent;o.material.envMapIntensity=o.material===glass?.31:.73}});
- renderer.shadowMap.needsUpdate=true;
+ root.traverse(lighting);
+ if(root!==aircraft){layers.open.traverse(lighting);layers.closed.traverse(lighting)}
+}
+function assemble(){
+ for(const [name,make] of [['Empennage',addTail],['Wing',addWings],['GEnx-2B',addEngines]]){
+  const plane=group(name,aircraft);sectionLayers.set(plane,stance);
+  if(make===addTail)addTail(plane,fin,motion.rig);
+  else make({...motion.rig,plane,paint:make===addEngines?cowling:paint,metal,navy,positionLamp,switchBadges:true});
+  batch(plane);if(make===addWings)shadeUnderside(plane,shell);
+ }
+ finishParts(motion.rig,stance,aircraft);
+ useAirframe(false);
+}
+function buildAirframe(freighter){
+ const root=group(freighter?'747-8F':'747-8I'),rig=createRig(root);
+ const firstShade=occlusionSets.length;
+ rig.surfaceDoors=true;
+ const layers={rig,open:group('Open wells'),closed:group('Closed doors')};
+ // Gear and body share moving door leaves, registration plates and taxi lights.
+ const gear=group('Gear',root),body=group('Fuselage',root);
+ sectionLayers.set(gear,layers);sectionLayers.set(body,layers);
+ addGear({...rig,freighter,plane:gear,gear,paint,metal,navy,positionLamp});batch(gear);
+ addBody(body,shell,rig,freighter);batch(body);shadeUnderside(body,shell);
+ finishParts(rig,layers,root);
+ return {root,...layers,labels:{...gearLabels},shading:occlusionSets.splice(firstShade)};
+}
+function useAirframe(freighter){
+ const channels=motion.rig.channels;
+ if(currentFrame){
+  const {root,open,closed,rig}=currentFrame;
+  root.removeFromParent();open.removeFromParent();closed.removeFromParent();
+  channels.length-=rig.channels.length;
+  occlusionSets.length-=currentFrame.shading.length;
+  // Label textures are regenerated by repaint; don't retain stale maps.
+  for(const m of Object.values(gearLabels)){m.map?.dispose();m.map=null}
+ }
+ bodyFreighter=freighter;
+ if(!airframes.has(freighter))airframes.set(freighter,buildAirframe(freighter));
+ currentFrame=airframes.get(freighter);
+ const {root,open,closed,rig,labels}=currentFrame;
+ aircraft.add(root);stance.open.add(open);stance.closed.add(closed);
+ channels.push(...rig.channels);motion.rig.gearParts=rig.gearParts;
+ occlusionSets.push(...currentFrame.shading);
+ Object.assign(gearLabels,labels);
+ for(const badge of engineBadges)badge.visible=badge.material.userData.freighterBadge===freighter;
+ motion.update(0);gearShading(stance.closed.visible);renderer.shadowMap.needsUpdate=true;
 }
 function startViewer(){
   const hash=location.hash;

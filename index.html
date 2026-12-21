@@ -4465,9 +4465,16 @@ function cross(z,k){
  const lift=.179+(k===2?.037:k===4?-.037:0)*smooth(z/.67);
  return v+lift*(1-smooth((z-.87)/3.25));
 }
+// Consecutive meridian samples and skin inversions reuse the exact station.
+// Do not quantize z: close stations at the radome are intentionally distinct.
+let stationZ,stationVariant,stationWidth,stationMid,stationBottom,stationTop,stationDeck;
 function section(z,a,d=0){
-  const c=Math.cos(a),w=cross(z,1),y=cross(z,3),b=cross(z,2),top=cross(z,4);
-  const deck=smooth((z-3.7)/2.8)*(bodyFreighter?smooth((26.5-z)/9):smooth((35.4-z)/10.2));
+  if(z!==stationZ||bodyFreighter!==stationVariant){
+    stationZ=z;stationVariant=bodyFreighter;
+    stationWidth=cross(z,1);stationMid=cross(z,3);stationBottom=cross(z,2);stationTop=cross(z,4);
+    stationDeck=smooth((z-3.7)/2.8)*(bodyFreighter?smooth((26.5-z)/9):smooth((35.4-z)/10.2));
+  }
+  const c=Math.cos(a),w=stationWidth,y=stationMid,b=stationBottom,top=stationTop,deck=stationDeck;
   // Flatten the shoulder tangent where the upper cabin meets the main cabin.
   const x=Math.sin(a)*(w*(1-.093*deck*Math.max(0,c)**3)+d);
   const base=y+c*((c>0?top-y:y-b)+d);
@@ -6044,8 +6051,12 @@ function addEngines(K) {
       polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
     });
   }
-  const geDecal = makeDecal((c, w, h) => {
-    if(K.freighter){c.translate(w/2,h/2);sfMark(c,w*.485,true);return}
+  // The nacelle itself is identical. Keep the two curved badge patches
+  // separate so the viewer can switch them without rebuilding four engines.
+  const sfDecal = (K.freighter || K.switchBadges) && makeDecal((c,w) => {
+    c.translate(w/2,w/2);sfMark(c,w*.485,true);
+  },512,512);
+  const geDecal = (!K.freighter || K.switchBadges) && makeDecal((c, w, h) => {
     const cx = w/2, cy = h/2, r = w*0.43;
     c.fillStyle = '#173d66'; c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.fill();
     c.strokeStyle = '#fff'; c.lineWidth = w*0.016;
@@ -6059,6 +6070,10 @@ function addEngines(K) {
       c.beginPath(); c.arc(cx + Math.cos(a)*r*0.91, cy + Math.sin(a)*r*0.91, r*0.040, 0, TAU); c.stroke();
     }
   }, 512, 512);
+  if(K.switchBadges && sfDecal && geDecal){
+    geDecal.userData.freighterBadge=false;
+    sfDecal.userData.freighterBadge=true;
+  }
   const cautionDecal = makeDecal((c, w, h) => {
     c.fillStyle = '#b42725';
     c.beginPath(); c.moveTo(w*0.02,h*0.78); c.lineTo(w*0.135,h*0.08); c.lineTo(w*0.25,h*0.78); c.closePath(); c.fill();
@@ -6507,8 +6522,8 @@ function addEngines(K) {
     // viewer looking at that side; the patch is wrapped to the local cowl radius.
     for (const s of [side, -side]) {
       const a = s > 0 ? 0 : Math.PI;
-      if(K.freighter)decal(geDecal,1.48,a+.08*s,2.03,2.03,s);
-      else decal(geDecal, 1.88, a+0.13*s, 0.48, 0.48, s);
+      decal(sfDecal,1.48,a+.08*s,2.03,2.03,s);
+      decal(geDecal, 1.88, a+0.13*s, 0.48, 0.48, s);
       decal(cautionDecal, 0.87, a+0.15*s, 0.66, 0.17, s);
       decal(serviceDecal, 2.82, a-0.34*s, 0.34, 0.16, s, sleeve);
     }
@@ -8256,12 +8271,7 @@ function advanceFlight(now){
 }
 function setPaint(i){
  if((i===4)!==(activePaint===4)){
-  motion.stopDemo();const r=motion.rig;r.channels.length=0;occlusionSets.length=0;
-  for(const k of Object.keys(r.gearParts))delete r.gearParts[k];
-  aircraft.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});
-  for(const m of Object.values(gearLabels))m.map?.dispose();
-  aircraft.clear();stance.open.clear();stance.closed.clear();aircraft.add(stance.open,stance.closed);
-  assemble(i===4);r.pose(motion.s);gearShading(stance.closed.visible);
+  motion.stopDemo();useAirframe(i===4);
  }
  activePaint=i;$('#brandName').textContent=brandNames[i];$('#brandToggle img').src=brandLogos[i];document.body.classList.toggle('freight',i===4);all('.brand-option').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.paint)===i)));$('#brandOptions').hidden=true;$('#brandToggle').setAttribute('aria-expanded','false');
  repaint(i,Math.min(8192,renderer.capabilities.maxTextureSize));$('#caption b').innerText=['AIR CHINA   /   B-2485','LUFTHANSA   /   D-ABYA','AIR FORCE ONE   /   VC-25B · 旧版蓝白','LUFTHANSA 100   /   D-ABYN','SF AIRLINES   /   747-8F · B-2422 配色','ANA   /   747-8I 概念涂装','BOEING   /   747-8I · SUNRISE','AIR FORCE ONE   /   VC-25B · 2026 新涂装'][i];invalidate()}
@@ -8477,18 +8487,69 @@ async function init(){
  $('#brandToggle').onclick=()=>{if(brandOptions.hidden)motion.menu('');brandOptions.hidden=!brandOptions.hidden;$('#brandToggle').setAttribute('aria-expanded',String(!brandOptions.hidden))};
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!brandOptions.hidden){$('#brandToggle').click();$('#brandToggle').focus()}});
  document.addEventListener('pointerdown',e=>{if(!e.target.closest('.nav-brand-select')){brandOptions.hidden=true;$('#brandToggle').setAttribute('aria-expanded','false')}});
- assemble(false);photo=photography(scene,renderer,{key,fill,rim,bounce,ground,aircraft});timeTo(2);
+ assemble();photo=photography(scene,renderer,{key,fill,rim,bounce,ground,aircraft});timeTo(2);
  startViewer();
 }
-function assemble(freighter){
- for(const {glow} of positionLamps)glow.material.dispose();positionLamps.length=0;
- for(const [name,make] of [['Gear',addGear],['Fuselage',g=>addBody(g,shell,motion.rig,freighter)],['Empennage',g=>addTail(g,fin,motion.rig)],['Wing',addWings],['GEnx-2B',addEngines]]){
-   const plane=group(name,aircraft);sectionLayers.set(plane,stance);if(name==='Fuselage'||name==='Empennage')make(plane);else make({...motion.rig,freighter,plane,gear:plane,paint:name==='GEnx-2B'?cowling:paint,metal,navy,positionLamp});batch(plane);
-   if(name==='Fuselage'||name==='Wing')shadeUnderside(plane,shell);
+// Keep one common wing/tail/engine rig. Only the active body is attached to
+// the scene, so picking, shadows, animation and GLB export see one aircraft.
+const airframes=new Map(),engineBadges=[];
+let currentFrame;
+function finishParts(rig,layers,root){
+ rig.finish();
+ for(const {node} of rig.channels)shadeUnderside(node,shell);
+ batch(layers.open);batch(layers.closed);shadeUnderside(layers.closed,shell);
+ function lighting(o){
+  if(!o.isMesh)return;
+  o.castShadow=o.receiveShadow=!o.material.transparent;
+  o.material.envMapIntensity=o.material===glass?.31:.73;
+  if(o.material.userData.freighterBadge!==undefined)engineBadges.push(o);
  }
- motion.rig.finish();for(const {node} of motion.rig.channels)shadeUnderside(node,shell);motion.update(0);batch(stance.open);batch(stance.closed);shadeUnderside(stance.closed,shell);
- aircraft.traverse(o=>{if(o.isMesh){o.castShadow=!o.material.transparent;o.receiveShadow=!o.material.transparent;o.material.envMapIntensity=o.material===glass?.31:.73}});
- renderer.shadowMap.needsUpdate=true;
+ root.traverse(lighting);
+ if(root!==aircraft){layers.open.traverse(lighting);layers.closed.traverse(lighting)}
+}
+function assemble(){
+ for(const [name,make] of [['Empennage',addTail],['Wing',addWings],['GEnx-2B',addEngines]]){
+  const plane=group(name,aircraft);sectionLayers.set(plane,stance);
+  if(make===addTail)addTail(plane,fin,motion.rig);
+  else make({...motion.rig,plane,paint:make===addEngines?cowling:paint,metal,navy,positionLamp,switchBadges:true});
+  batch(plane);if(make===addWings)shadeUnderside(plane,shell);
+ }
+ finishParts(motion.rig,stance,aircraft);
+ useAirframe(false);
+}
+function buildAirframe(freighter){
+ const root=group(freighter?'747-8F':'747-8I'),rig=createRig(root);
+ const firstShade=occlusionSets.length;
+ rig.surfaceDoors=true;
+ const layers={rig,open:group('Open wells'),closed:group('Closed doors')};
+ // Gear and body share moving door leaves, registration plates and taxi lights.
+ const gear=group('Gear',root),body=group('Fuselage',root);
+ sectionLayers.set(gear,layers);sectionLayers.set(body,layers);
+ addGear({...rig,freighter,plane:gear,gear,paint,metal,navy,positionLamp});batch(gear);
+ addBody(body,shell,rig,freighter);batch(body);shadeUnderside(body,shell);
+ finishParts(rig,layers,root);
+ return {root,...layers,labels:{...gearLabels},shading:occlusionSets.splice(firstShade)};
+}
+function useAirframe(freighter){
+ const channels=motion.rig.channels;
+ if(currentFrame){
+  const {root,open,closed,rig}=currentFrame;
+  root.removeFromParent();open.removeFromParent();closed.removeFromParent();
+  channels.length-=rig.channels.length;
+  occlusionSets.length-=currentFrame.shading.length;
+  // Label textures are regenerated by repaint; don't retain stale maps.
+  for(const m of Object.values(gearLabels)){m.map?.dispose();m.map=null}
+ }
+ bodyFreighter=freighter;
+ if(!airframes.has(freighter))airframes.set(freighter,buildAirframe(freighter));
+ currentFrame=airframes.get(freighter);
+ const {root,open,closed,rig,labels}=currentFrame;
+ aircraft.add(root);stance.open.add(open);stance.closed.add(closed);
+ channels.push(...rig.channels);motion.rig.gearParts=rig.gearParts;
+ occlusionSets.push(...currentFrame.shading);
+ Object.assign(gearLabels,labels);
+ for(const badge of engineBadges)badge.visible=badge.material.userData.freighterBadge===freighter;
+ motion.update(0);gearShading(stance.closed.visible);renderer.shadowMap.needsUpdate=true;
 }
 function startViewer(){
   const hash=location.hash;

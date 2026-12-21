@@ -137,8 +137,12 @@ function addEngines(K) {
       polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
     });
   }
-  const geDecal = makeDecal((c, w, h) => {
-    if(K.freighter){c.translate(w/2,h/2);sfMark(c,w*.485,true);return}
+  // The nacelle itself is identical. Keep the two curved badge patches
+  // separate so the viewer can switch them without rebuilding four engines.
+  const sfDecal = (K.freighter || K.switchBadges) && makeDecal((c,w) => {
+    c.translate(w/2,w/2);sfMark(c,w*.485,true);
+  },512,512);
+  const geDecal = (!K.freighter || K.switchBadges) && makeDecal((c, w, h) => {
     const cx = w/2, cy = h/2, r = w*0.43;
     c.fillStyle = '#173d66'; c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.fill();
     c.strokeStyle = '#fff'; c.lineWidth = w*0.016;
@@ -152,6 +156,10 @@ function addEngines(K) {
       c.beginPath(); c.arc(cx + Math.cos(a)*r*0.91, cy + Math.sin(a)*r*0.91, r*0.040, 0, TAU); c.stroke();
     }
   }, 512, 512);
+  if(K.switchBadges && sfDecal && geDecal){
+    geDecal.userData.freighterBadge=false;
+    sfDecal.userData.freighterBadge=true;
+  }
   const cautionDecal = makeDecal((c, w, h) => {
     c.fillStyle = '#b42725';
     c.beginPath(); c.moveTo(w*0.02,h*0.78); c.lineTo(w*0.135,h*0.08); c.lineTo(w*0.25,h*0.78); c.closePath(); c.fill();
@@ -600,8 +608,8 @@ function addEngines(K) {
     // viewer looking at that side; the patch is wrapped to the local cowl radius.
     for (const s of [side, -side]) {
       const a = s > 0 ? 0 : Math.PI;
-      if(K.freighter)decal(geDecal,1.48,a+.08*s,2.03,2.03,s);
-      else decal(geDecal, 1.88, a+0.13*s, 0.48, 0.48, s);
+      decal(sfDecal,1.48,a+.08*s,2.03,2.03,s);
+      decal(geDecal, 1.88, a+0.13*s, 0.48, 0.48, s);
       decal(cautionDecal, 0.87, a+0.15*s, 0.66, 0.17, s);
       decal(serviceDecal, 2.82, a-0.34*s, 0.34, 0.16, s, sleeve);
     }
