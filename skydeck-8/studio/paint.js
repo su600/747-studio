@@ -86,6 +86,27 @@ function wavingUsFlag(cx,center,star,side,z,y,d){
   }
  });
 }
+// Project the same five-faceted Star Alliance badge consistently on either side.
+// Shapes are traced from the supplied reference; inverse uses a light mark on dark paint.
+function starAllianceBadge({center,poly,text},z,y,w,inverse=false){
+ center(z,y,()=>{
+  const s=w/402, point=([x,y])=>[(x-541)*s,(y-307)*s];
+  const face=(color,a,b,c)=>poly(color,point(a),point(b),point(c));
+  const blades=[
+   [[541,116],[581,257],[438,211],[521,199]],
+   [[742,263],[620,345],[608,197],[655,266]],
+   [[664,496],[549,407],[685,353],[632,419]],
+   [[418,498],[465,358],[560,471],[483,444]],
+   [[340,263],[487,269],[410,391],[413,307]]
+  ];
+  const light=inverse?'#ffffff':'#dedfe2', mid=inverse?'#bdc4cd':'#92959a', dark=inverse?'#e4e8ec':'#393b40';
+  const shades=[[mid,dark,light],[dark,light,mid],[dark,light,mid],[light,mid,dark],[light,dark,mid]];
+  blades.forEach(([a,b,c,p],j)=>{
+   face(shades[j][0],a,b,p);face(shades[j][1],b,c,p);face(shades[j][2],c,a,p);
+  });
+ });
+ text('STAR ALLIANCE',z,y-w*.653,w*2.213,w*.167,inverse?'#f7f8fa':'#303238','normal 120px Arial');
+}
 function repaint(i,res=8192){
  const af1Navy='#0b1d3a',af1Red='#b51d29',af1Gold='#cca44b',lhLead=y=>63.18+1.1732*(y-11.1);
  makeKeelTexture(i===3);ventralPaint.color.set(['#d2d7dd','#f8f9fa','#82b6d2','#fff',sfInk,anaBelly,sunriseBelly,af1Navy][i]).multiply(paint.color);
@@ -123,7 +144,7 @@ function repaint(i,res=8192){
     // 2018 Lufthansa redesign (D-ABYA): wordmark centered so "th" sits beneath the 15.37 m upper exit,
     // Star Alliance emblem aft of cockpit, and small Door 1 welcome crane.
     img('lh',16.05,7.16,8.48,1.09);
-    star(8.32,8.58,.28);text('STAR ALLIANCE',8.32,8.34,.82,.068,ink);
+    starAllianceBadge(tools,7.93,8.58,.75);
     center(8.62,6.18,()=>{
      const icon=document.createElement('canvas');icon.width=icon.height=256;
      const pen=icon.getContext('2d');pen.drawImage(images.bird,0,0,256,256);
@@ -166,7 +187,7 @@ function repaint(i,res=8192){
     text('UNITED STATES  OF  AMERICA',30.94,7.36,30.4,1.085,'#171d25','120px Georgia, serif');
     center(11.64,7.32,()=>af1Seal(cx,star,blue,false));
    }
-   if(i<2||i===5)center(7.93,8.58,()=>{for(let j=0;j<5;j++){cx.rotate(tau/5);poly('#252932',[0,-.437],[-.146,-.195],[.135,-.25]);poly('#768393',[-.146,-.195],[.135,-.25],[.033,-.062])}});
+   if(i===0||i===5)starAllianceBadge(tools,7.93,8.58,.75);
    // Small exit stencils, fuselage lap seams, drain and access covers.
    // The upper escape hatch interrupts the large lettering on the LH fuselage.
    if(i<3||i===7)rect(upperExit-upperDeck.width/2,upperDeck.sill,upperDeck.width,upperDeck.height,ivory);

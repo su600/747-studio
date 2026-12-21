@@ -54,7 +54,8 @@ function centuryMark(cx,x,y,w,height,color){
  cx.restore();
 }
 const portCentury=[40.85,3.16,10.55,5.02];
-function craneCentury(h,{cx,rect,text,poly,img}){
+function craneCentury(h,tools){
+ const {cx,rect,text,poly,img}=tools;
  const snow=jubileeWhite,tint=jubileeSilver;
  rect(-1,0,80,12,jubilee);
  // D-ABYN's white XXL crane: the leading feather threads the upper-deck
@@ -90,12 +91,8 @@ function craneCentury(h,{cx,rect,text,poly,img}){
  for(let j=0;j<3;j++)rect(58.26,5.32-j*.101,.52,.101,['#17181c','#d51d2a','#edb72d'][j]);
  rect(58.92,5.12,.52,.30,'#153b80');cx.fillStyle='#efc843';
  for(let j=0;j<12;j++){const a=j*tau/12;cx.beginPath();cx.arc(59.18+.092*Math.cos(a),5.27+.092*Math.sin(a),.009,0,tau);cx.fill()}
- // Small Star Alliance badge aft of the flight deck, above the crane roundel.
- for(let j=0;j<5;j++){
-  cx.save();cx.translate(7.27,9.09);cx.rotate(j*tau/5);
-  poly(snow,[0,.305],[-.149,.125],[.008,.145]);poly('#9ca6b5',[0,.305],[.116,.061],[.008,.145]);cx.restore();
- }
- text('STAR ALLIANCE',7.27,8.69,.89,.067,snow);
+ // Light Star Alliance badge above the crane roundel on the navy fuselage.
+ starAllianceBadge(tools,7.27,9.09,.61,true);
 }
 function sfMark(c,r,inverse){
  c.save();c.scale(r,r);const ink=inverse?'#fafafa':'#14171d';c.fillStyle=ink;c.strokeStyle=ink;c.lineWidth=.205;
